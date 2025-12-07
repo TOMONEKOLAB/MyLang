@@ -3,7 +3,7 @@
     "build": {
         "dockerfile": "Dockerfile",
         "context": ".",
-        "target": "dev"
+        "target": "mylang"
     },
     "runArgs": [
         "--name", "mylang"
