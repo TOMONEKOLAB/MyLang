@@ -12,8 +12,7 @@
 - Git/GitHub
 
 ## クローン
-適当なディレクトリに移動して以下を実行してください．  
-以下を実行してください．
+適当なディレクトリに移動して以下を実行してください．
 ```bash
 git cloine https://github.com/TOMONEKOLAB/MyLang.git
 cd MyLang
