@@ -13,6 +13,8 @@
 ## クローン
 以下を実行してください．
 ```bash
+git cloine https://github.com/TOMONEKOLAB/MyLang.git
+cd MyLang
 git remote add origin https://github.com/TOMONEKOLAB/MyLang.git
 git branch -M main
 git push -u origin main
