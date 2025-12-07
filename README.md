@@ -9,6 +9,7 @@
 - VSCode
 - WSL
 - Docker
+- Git/GitHub
 
 ## クローン
 以下を実行してください．
