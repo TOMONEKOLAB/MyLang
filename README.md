@@ -1,0 +1,32 @@
+# プログラミング言語の作成
+
+## メンバー一覧
+- AL23075 宇野智己
+- AL23000 John Doe
+- AL23000 John Doe
+
+## 開発環境
+- VSCode
+- WSL
+- Docker
+
+## 実行環境
+### 開発環境
+以下を実行するか，VSCodeの拡張機能であるDevContainerを利用して実行してください．  
+別にこの開発環境でもビルドと実行自体は可能なので，この環境で実行してもらってもいいです．  
+コマンドはWindows11(WSL上ではないです)である前提です．  
+```bash
+docker build -f .devcontainer/Dockerfile -t mylang-dev --target dev .
+docker run -it --rm -v "${pwd}:/workspace" --name mylang-dev mylang-dev
+```
+
+### ビルド
+```bash
+docker build -t mylang-build --target build .
+```
+
+### 実行
+```bash
+docker build -t mylang-runtime --target runtime .
+docker run --rm mylang-runtime
+```
