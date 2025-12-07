@@ -10,6 +10,14 @@
 - WSL
 - Docker
 
+## クローン
+以下を実行してください．
+```bash
+git remote add origin https://github.com/TOMONEKOLAB/MyLang.git
+git branch -M main
+git push -u origin main
+```
+
 ## 実行環境
 ### 開発環境
 以下を実行するか，VSCodeの拡張機能であるDevContainerを利用して実行してください．  
