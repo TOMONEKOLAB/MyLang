@@ -21,9 +21,6 @@ typedef struct CS_Compiler_tag CS_Compiler;
 typedef struct TypeSpecifier_tag TypeSpecifier;
 typedef struct Statement_tag Statement;
 
-typedef struct Elsif_tag Elsif;
-typedef struct IfStatement_tag IfStatement;
-
 typedef enum { CS_FALSE = 0, CS_TRUE = 1 } CS_Boolean;
 
 typedef enum {
@@ -162,22 +159,8 @@ struct Expression_tag {
 typedef enum {
     EXPRESSION_STATEMENT = 1,
     DECLARATION_STATEMENT,
-    BLOCK_STATEMENT,
-    IF_STATEMENT,
     STATEMENT_TYPE_COUNT_PLUS_ONE
 } StatementType;
-typedef struct Elsif_tag {
-    Expression* condition;
-    Statement* then_block;
-    struct Elsif_tag* next;
-} Elsif;
-
-typedef struct IfStatement_tag {
-    Expression* condition;
-    Statement* then_block;
-    Elsif* elsif_list;
-    Statement* else_block;
-} IfStatement;
 
 struct Statement_tag {
     StatementType type;
@@ -185,13 +168,8 @@ struct Statement_tag {
     union {
         Expression* expression_s;
         Declaration* declaration_s;
-        struct StatementList_tag* block_statement_s;
-        IfStatement* if_statement_s;
     } u;
 };
-Statement* cs_create_if_statement(Expression* cond, Statement* then_block, Elsif* elsif_list, Statement* else_block);
-Elsif* cs_create_elsif(Expression* cond, Statement* then_block);
-Elsif* cs_chain_elsif_list(Elsif* list, Elsif* add);
 
 /* Temporary used */
 typedef struct ExpressionList_tag {
@@ -276,7 +254,6 @@ char* cs_create_identifier(const char* str);
 Statement* cs_create_expression_statement(Expression* expr);
 Statement* cs_create_declaration_statement(CS_BasicType type, char* name,
                                            Expression* initializer);
-Statement* cs_create_block_statement(struct StatementList_tag* stmt_list);
 StatementList* cs_create_statement_list(Statement* stmt);
 
 DeclarationList* cs_create_declaration_list(Declaration* decl);

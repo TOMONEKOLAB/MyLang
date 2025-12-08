@@ -1,44 +1,8 @@
-
 #include <stdio.h>
 #include <string.h>
 
 #include "../memory/MEM.h"
 #include "csua.h"
-
-static Statement* cs_create_statement(StatementType type);
-
-Statement* cs_create_if_statement(Expression* cond, Statement* then_block, Elsif* elsif_list, Statement* else_block) {
-    Statement* stmt = cs_create_statement(IF_STATEMENT);
-    IfStatement* ifs = (IfStatement*)cs_malloc(sizeof(IfStatement));
-    ifs->condition = cond;
-    ifs->then_block = then_block;
-    ifs->elsif_list = elsif_list;
-    ifs->else_block = else_block;
-    stmt->u.if_statement_s = ifs;
-    return stmt;
-}
-
-Elsif* cs_create_elsif(Expression* cond, Statement* then_block) {
-    Elsif* e = (Elsif*)cs_malloc(sizeof(Elsif));
-    e->condition = cond;
-    e->then_block = then_block;
-    e->next = NULL;
-    return e;
-}
-
-Elsif* cs_chain_elsif_list(Elsif* list, Elsif* add) {
-    if (!list) return add;
-    Elsif* p = list;
-    while (p->next) p = p->next;
-    p->next = add;
-    return list;
-}
-
-Statement* cs_create_block_statement(StatementList* stmt_list) {
-    Statement* stmt = cs_create_statement(BLOCK_STATEMENT);
-    stmt->u.block_statement_s = stmt_list;
-    return stmt;
-}
 
 static MEM_Storage storage = NULL;
 static CS_Compiler* compiler = NULL;
