@@ -10,10 +10,11 @@ all: $(TARGET)
 
 $(TARGET): $(OBJS) $(MEMORY)
 	make -C ../memory
-	$(CC) -o $@ $^ -lm
+	$(CC) -o $@ $^
 
 .c.o:
 	$(CC) $(CFLAGS) $*.c
 
 clean:
 	rm -rf $(TARGET) *.o *~ disasm svm
+
