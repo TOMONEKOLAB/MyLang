@@ -38,7 +38,7 @@ docker build -f .devcontainer/Dockerfile　-t mylang-build --target build .
 
 ### 実行
 ```bash
-docker build -f .devcontainer/Dockerfile　-t mylang-runtime --target runtime .
+docker build -f .devcontainer/Dockerfile -t mylang-runtime --target runtime .
 docker run --rm mylang-runtime
 ```
 
