@@ -14,7 +14,7 @@
 ## クローン
 適当なディレクトリに移動して以下を実行してください．
 ```bash
-git cloine https://github.com/TOMONEKOLAB/MyLang.git
+git clone https://github.com/TOMONEKOLAB/MyLang.git
 cd MyLang
 git remote add origin https://github.com/TOMONEKOLAB/MyLang.git
 git branch -M main
