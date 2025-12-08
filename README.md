@@ -7,9 +7,9 @@
 
 ## 開発環境
 - VSCode
+    - Dev Container
 - WSL
 - Docker
-- Git/GitHub
 
 ## クローン
 適当なディレクトリに移動して以下を実行してください．
@@ -33,11 +33,22 @@ docker run -it --rm -v "${pwd}:/workspace" --name mylang-dev mylang-dev
 
 ### ビルド
 ```bash
-docker build -t mylang-build --target build .
+docker build -f .devcontainer/Dockerfile　-t mylang-build --target build .
 ```
 
 ### 実行
 ```bash
-docker build -t mylang-runtime --target runtime .
+docker build -f .devcontainer/Dockerfile　-t mylang-runtime --target runtime .
 docker run --rm mylang-runtime
 ```
+
+## 拡張する事項
+- ブロック
+- 制御構文
+    - if - else文
+    - while文
+    - for文
+- print文での表示
+
+## Gitのブランチについて
+基本的に1つの要素につき1つのブランチを切るようにしてください．

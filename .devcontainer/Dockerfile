@@ -22,6 +22,6 @@ FROM ubuntu:latest AS runtime
 
 WORKDIR /workspace
 
-COPY --from=build /workspace/mylang /workspace/mylang
+COPY --from=build /workspace /workspace
 
-CMD ["./mylang"]
+CMD ["./comp/cgent", "./comp/tests/prog4.cs"]
