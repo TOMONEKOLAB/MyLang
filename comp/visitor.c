@@ -1,55 +1,3 @@
-// 必ず最初にvisitor.hをinclude
-#include "visitor.h"
-
-static void increment();
-static void decrement();
-
-static void enter_ifstmt(Statement* stmt, Visitor* visitor) {
-    print_depth();
-    fprintf(stderr, "enter ifstmt (if)\n");
-    increment();
-    IfStatement* ifs = stmt->u.if_statement_s;
-    if (ifs->condition) {
-        fprintf(stderr, "  condition:\n");
-        // Expressionのビジターがあれば呼ぶ
-    }
-    if (ifs->then_block && visitor->enter_stmt_list)
-        visitor->enter_stmt_list[ifs->then_block->type](ifs->then_block, visitor);
-    Elsif* e = ifs->elsif_list;
-    while (e) {
-        print_depth();
-        fprintf(stderr, "elsif:\n");
-        if (e->then_block && visitor->enter_stmt_list)
-            visitor->enter_stmt_list[e->then_block->type](e->then_block, visitor);
-        e = e->next;
-    }
-    if (ifs->else_block && visitor->enter_stmt_list) {
-        print_depth();
-        fprintf(stderr, "else:\n");
-        visitor->enter_stmt_list[ifs->else_block->type](ifs->else_block, visitor);
-    }
-}
-static void leave_ifstmt(Statement* stmt, Visitor* visitor) {
-    decrement();
-    print_depth();
-    fprintf(stderr, "leave ifstmt\n");
-}
-static void enter_blockstmt(Statement* stmt, Visitor* visitor) {
-    print_depth();
-    fprintf(stderr, "enter blockstmt {\n");
-    increment();
-    StatementList* list = stmt->u.block_statement_s;
-    while (list) {
-        if (visitor->enter_stmt_list && list->stmt)
-            visitor->enter_stmt_list[list->stmt->type](list->stmt, visitor);
-        list = list->next;
-    }
-}
-static void leave_blockstmt(Statement* stmt, Visitor* visitor) {
-    decrement();
-    print_depth();
-    fprintf(stderr, "} leave blockstmt\n");
-}
 #include "visitor.h"
 
 #include <stdio.h>
@@ -450,8 +398,6 @@ Visitor* create_treeview_visitor() {
 
     enter_stmt_list[EXPRESSION_STATEMENT] = enter_exprstmt;
     enter_stmt_list[DECLARATION_STATEMENT] = enter_declstmt;
-    enter_stmt_list[BLOCK_STATEMENT] = enter_blockstmt;
-    enter_stmt_list[IF_STATEMENT] = enter_ifstmt;
 
     leave_expr_list[BOOLEAN_EXPRESSION] = leave_boolexpr;
     leave_expr_list[INT_EXPRESSION] = leave_intexpr;
@@ -481,8 +427,6 @@ Visitor* create_treeview_visitor() {
 
     leave_stmt_list[EXPRESSION_STATEMENT] = leave_exprstmt;
     leave_stmt_list[DECLARATION_STATEMENT] = leave_declstmt;
-    leave_stmt_list[BLOCK_STATEMENT] = leave_blockstmt;
-    leave_stmt_list[IF_STATEMENT] = leave_ifstmt;
 
     visitor->enter_expr_list = enter_expr_list;
     visitor->leave_expr_list = leave_expr_list;

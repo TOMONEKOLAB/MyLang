@@ -10,3 +10,4 @@ clean:
 	$(MAKE) clean -C comp/
 	$(MAKE) clean -C memory/
 	$(MAKE) clean -C svm/
+	

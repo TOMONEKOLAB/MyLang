@@ -7,18 +7,16 @@ int yyerror(char const *str);
 int yylex();
 %}
 %union{
-        int                  iv;
-        double               dv;
-        char                *name;
-        Expression          *expression;
-        Statement           *statement;
-        FunctionDeclaration *function_declaration;
-        AssignmentOperator   assignment_operator;
-        CS_BasicType         type_specifier;
-        ParameterList       *parameter_list;
-        ArgumentList        *argument_list;
-        Elsif               *elsif_list;
-        StatementList       *statement_list;
+    int                  iv;
+    double               dv;
+    char                *name;
+    Expression          *expression;
+    Statement           *statement;
+    FunctionDeclaration *function_declaration;
+    AssignmentOperator   assignment_operator;
+    CS_BasicType         type_specifier;
+    ParameterList       *parameter_list;
+    ArgumentList        *argument_list;
 }
 
 %token LP
@@ -76,15 +74,13 @@ int yylex();
                  logical_and_expression equality_expression relational_expression
                  additive_expression multiplicative_expression unary_expression
                  postfix_expression primary_expression
-
+                 
 %type <assignment_operator> assignment_operator
 %type <type_specifier> type_specifier
-%type <statement> statement declaration_statement if_statement block else_clause
+%type <statement> statement declaration_statement
 %type <function_declaration> function_definition
 %type <parameter_list> parameter_list
 %type <argument_list> argument_list
-%type <elsif_list> elsif_list
-%type <statement_list> statement_list
 
 %%
 translation_unit
@@ -123,48 +119,18 @@ argument_list
         
 
 statement
-        : expression SEMICOLON 
-                {
-                        $$ = cs_create_expression_statement($1);
-                }
-        | declaration_statement
-                { /*printf("declaration_statement\n"); */ }
-        | block
-                { $$ = $1; }
-        | if_statement
-                { $$ = $1; }
-        ;
-
-if_statement
-        : IF LP expression RP statement elsif_list else_clause
-                { $$ = cs_create_if_statement($3, $5, $6, $7); }
-        ;
-
-elsif_list
-        : /* empty */
-                { $$ = NULL; }
-        | elsif_list ELSIF LP expression RP statement
-                { $$ = cs_chain_elsif_list($1, cs_create_elsif($4, $6)); }
-        ;
-
-else_clause
-        : /* empty */
-                { $$ = NULL; }
-        | ELSE statement
-                { $$ = $2; }
-        ;
-
-block
-        : LC statement_list RC
-                { $$ = cs_create_block_statement($2); }
-        ;
-
-statement_list
-        : /* empty */
-                { $$ = NULL; }
-        | statement_list statement
-                { $$ = cs_chain_statement_list($1, $2); }
-        ;
+	: expression SEMICOLON 
+        {
+    /*
+           CS_Compiler* compiler = cs_get_current_compiler();
+           if (compiler) {
+               compiler->expr_list = cs_chain_expression_list(compiler->expr_list, $1);
+           }
+     */
+            $$ = cs_create_expression_statement($1);
+        }
+        | declaration_statement { /*printf("declaration_statement\n"); */}
+	;
         
 declaration_statement
         : type_specifier IDENTIFIER SEMICOLON 
