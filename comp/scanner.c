@@ -126,6 +126,9 @@ retry:
         case '\t': { // skip space and tab
             goto retry;
         }
+        case '\r': { // ignore carriage return
+            goto retry;
+        }
         case '\n': { // ignore return and count the number
             increment_line();
             goto retry;
