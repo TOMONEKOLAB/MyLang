@@ -116,34 +116,6 @@ statement
                 | declaration_statement { $$ = $1; }
                 | LC RC { $$ = cs_create_block_statement(NULL); }
                 | LC statement_list RC { $$ = cs_create_block_statement($2); }
-                | control_statement;
-                ;
-
-control_statement
-                : if_statement;
-                ;
-
-if_statement
-                : 
-                | IF LP expression RP statement else_statement
-                { 
-                        $$ = cs_create_if_statement($3, $5, $6);
-                }
-                ;
-
-else_statement
-                : 
-                {
-                        $$ = NULL;
-                }
-                | ELSE statement
-                {
-                        $$ = $2;
-                }
-                | ELSIF LP expression RP statement else_statement
-                {
-                        $$ = cs_create_if_statement($3, $5, $6);
-                }
                 ;
 
 statement_list
