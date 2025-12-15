@@ -61,6 +61,30 @@ static CS_Executable* code_generate(CS_Compiler* compiler) {
     copy_local_declaration(exec);
     CodegenVisitor* cgen_visitor = create_codegen_visitor(compiler, exec);
     
+    /* Emit global initializers first: evaluate initializer and store to global */
+    DeclarationList* dlist = compiler->decl_list;
+    while (dlist) {
+        Declaration* decl = dlist->decl;
+        if (decl->initializer != NULL) {
+            /* generate code to evaluate initializer expression */
+            traverse_expr(decl->initializer, (Visitor*)cgen_visitor);
+            /* emit store into global variable */
+            switch (decl->type->basic_type) {
+                case CS_BOOLEAN_TYPE:
+                case CS_INT_TYPE:
+                    codegen_emit_pop_static_int(cgen_visitor, decl->index);
+                    break;
+                case CS_DOUBLE_TYPE:
+                    fprintf(stderr, "global double initializer not implemented\n");
+                    exit(1);
+                default:
+                    fprintf(stderr, "unknown type in global initializer\n");
+                    exit(1);
+            }
+        }
+        dlist = dlist->next;
+    }
+
     StatementList* stmt_list = compiler->stmt_list;
     while(stmt_list) {
         traverse_stmt(stmt_list->stmt, (Visitor*)cgen_visitor);

@@ -174,7 +174,7 @@ expression
 
 assignment_expression
         : logical_or_expression
-        | postfix_expression assignment_operator assignment_expression 
+        | unary_expression assignment_operator assignment_expression 
         {
           $$ = cs_create_assignment_expression($1, $2, $3);
         }

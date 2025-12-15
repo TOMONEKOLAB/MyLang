@@ -69,5 +69,7 @@ char* get_type_name(CS_BasicType type);
 
 /* codegen_visitor */
 CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exec);
+/* small helpers for external codegen callers */
+void codegen_emit_pop_static_int(CodegenVisitor* visitor, int idx);
 
 #endif
