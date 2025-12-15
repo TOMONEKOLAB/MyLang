@@ -65,6 +65,11 @@ static void gen_byte_code(CodegenVisitor* visitor, SVM_Opcode op, ...) {
     
 }
 
+/* public helper */
+void codegen_emit_pop_static_int(CodegenVisitor* visitor, int idx) {
+    gen_byte_code(visitor, SVM_POP_STATIC_INT, idx);
+}
+
 static int add_constant(CS_Executable* exec, CS_ConstantPool* cpp) {
     exec->constant_pool = MEM_realloc(exec->constant_pool, 
             sizeof(CS_ConstantPool) * (exec->constant_pool_count+1));
