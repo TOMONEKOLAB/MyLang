@@ -3,7 +3,7 @@
 ## メンバー一覧
 - AL23075 宇野智己
 - AL23030 新原功将
-- AL23000 John Doe
+- AL23028 神山琉暉
 
 ## 開発環境
 - VSCode
@@ -43,7 +43,23 @@ docker run --rm mylang-runtime
 ```
 
 ## 拡張する事項
-- ブロック
+### ブロック
+***
+#### テスト
+`/comp`へ移動して以下を実行してください．
+```bash
+make blockt
+./blockt
+```
+#### コードの生成
+`/`へ移動して以下を実行してください．
+```bash
+./comp/cgent ./comp/tests/block.cs
+cp a.csb ./svm
+cd svm
+./svm a.csb
+```
+***
 - 制御構文
     - if - else文
     - while文
