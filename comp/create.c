@@ -195,6 +195,16 @@ Statement* cs_create_block_statement(StatementList* stmt_list) {
     return stmt;
 }
 
+Statement* cs_create_if_statement(Expression* expr, Statement* stmt_then, Statement* stmt_else) {
+    Statement* stmt = (Statement*)cs_malloc(sizeof(Statement));
+    stmt->type = IF_STATEMENT;
+    stmt->u.if_s = cs_malloc(sizeof(*(stmt->u.if_s)));
+    stmt->u.if_s->condition = expr;
+    stmt->u.if_s->then_s = stmt_then;
+    stmt->u.if_s->else_s = stmt_else;
+    return stmt;
+}
+
 DeclarationList* cs_create_declaration_list(Declaration* decl) {
     DeclarationList* list = cs_malloc(sizeof(DeclarationList));
     list->next = NULL;
