@@ -76,9 +76,10 @@ int yylex();
                  
 %type <assignment_operator> assignment_operator
 %type <type_specifier> type_specifier
-%type <statement> statement declaration_statement
+%type <statement> statement declaration_statement control_statement else_statement
 %type <statement_list> statement_list
 %type <function_declaration> function_definition
+
 
 %%
 translation_unit
@@ -116,7 +117,27 @@ statement
                 | declaration_statement { $$ = $1; }
                 | LC RC { $$ = cs_create_block_statement(NULL); }
                 | LC statement_list RC { $$ = cs_create_block_statement($2); }
+                | control_statement;
                 ;
+
+control_statement
+                : IF LP expression RP statement else_statement
+                {
+                        $$ = cs_create_if_statement($3, $5, $6);
+                }
+                ;
+
+else_statement
+                : 
+                { $$ = NULL; }
+                | ELSE statement
+                {
+                        $$ = $2;
+                }
+                | ELSIF LP expression RP statement else_statement
+                {
+                        $$ = cs_create_if_statement($3, $5, $6);
+                }
 
 statement_list
                 : statement { $$ = cs_create_statement_list($1); }

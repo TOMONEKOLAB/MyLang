@@ -428,6 +428,12 @@ static void leave_blockstmt(Statement* stmt, Visitor* visitor) {
     /* block end */
 }
 
+static void enter_ifstmt(Statement* stmt, Visitor* visitor) {
+    /* if statement condition evaluation */
+}
+static void leave_ifstmt(Statement* stmt, Visitor* visitor) {
+    /* if statement end */
+}
 
 CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exec) {
     visit_expr* enter_expr_list;
@@ -495,6 +501,7 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     enter_stmt_list[EXPRESSION_STATEMENT]     = enter_exprstmt;
     enter_stmt_list[DECLARATION_STATEMENT]    = enter_declstmt;
     enter_stmt_list[BLOCK_STATEMENT]          = enter_blockstmt;
+    enter_stmt_list[IF_STATEMENT]             = enter_ifstmt;
     
     notify_expr_list[ASSIGN_EXPRESSION]       = notify_assignexpr;
     
@@ -529,6 +536,7 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     leave_stmt_list[EXPRESSION_STATEMENT]     = leave_exprstmt;
     leave_stmt_list[DECLARATION_STATEMENT]    = leave_declstmt;
     leave_stmt_list[BLOCK_STATEMENT]          = leave_blockstmt;
+    leave_stmt_list[IF_STATEMENT]             = leave_ifstmt;
     
     
     ((Visitor*)visitor)->enter_expr_list = enter_expr_list;
@@ -542,4 +550,5 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     
     
     return visitor;
+}
 }

@@ -151,6 +151,7 @@ typedef enum {
     EXPRESSION_STATEMENT = 1,
     DECLARATION_STATEMENT,
     BLOCK_STATEMENT,
+    IF_STATEMENT,
     STATEMENT_TYPE_COUNT_PLUS_ONE
 } StatementType;
 
@@ -162,6 +163,11 @@ struct Statement_tag {
         Expression   *expression_s;
         Declaration  *declaration_s;
         struct StatementList_tag *block_s;
+        struct {
+            Expression *condition;
+            Statement  *then_s;
+            Statement  *else_s;
+        } *if_s;
     }u;
 
 };
@@ -253,6 +259,7 @@ char* cs_create_identifier(const char* str);
 Statement* cs_create_expression_statement(Expression* expr);
 Statement* cs_create_declaration_statement(CS_BasicType type, char* name, Expression* initializer);
 Statement* cs_create_block_statement(StatementList* stmt_list);
+Statement* cs_create_if_statement(Expression* expr, Statement* stmt_then, Statement* stmt_else);
 StatementList* cs_create_statement_list(Statement* stmt);
 
 
