@@ -551,4 +551,4 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     
     return visitor;
 }
-}
+
