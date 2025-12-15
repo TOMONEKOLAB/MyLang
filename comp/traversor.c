@@ -44,6 +44,13 @@ static void traverse_stmt_children(Statement* stmt, Visitor* visitor) {
             traverse_expr(stmt->u.declaration_s->initializer, visitor);
             break;
         }
+        case BLOCK_STATEMENT: {
+            StatementList* p = stmt->u.block_s;
+            for (; p; p = p->next) {
+                traverse_stmt(p->stmt, visitor);
+            }
+            break;
+        }
         default: {
             fprintf(stderr, "No such stmt->type %d in traverse_stmt_children\n", stmt->type);
         }

@@ -340,6 +340,18 @@ static void leave_declstmt(Statement* stmt, Visitor* visitor) {
 }
 
 
+static void enter_blockstmt(Statement* stmt, Visitor* visitor) {
+    print_depth();
+    fprintf(stderr, "enter block :\n");
+    increment();
+}
+static void leave_blockstmt(Statement* stmt, Visitor* visitor) {
+    decrement();
+    print_depth();
+    fprintf(stderr, "leave block\n");
+}
+
+
 Visitor* create_treeview_visitor() {
     visit_expr* enter_expr_list;
     visit_expr* leave_expr_list;
@@ -381,6 +393,7 @@ Visitor* create_treeview_visitor() {
     
     enter_stmt_list[EXPRESSION_STATEMENT]     = enter_exprstmt;
     enter_stmt_list[DECLARATION_STATEMENT]    = enter_declstmt;
+    enter_stmt_list[BLOCK_STATEMENT]          = enter_blockstmt;
     
     
     
@@ -412,6 +425,7 @@ Visitor* create_treeview_visitor() {
     
     leave_stmt_list[EXPRESSION_STATEMENT]     = leave_exprstmt;
     leave_stmt_list[DECLARATION_STATEMENT]    = leave_declstmt;
+    leave_stmt_list[BLOCK_STATEMENT]          = leave_blockstmt;
     
 
     visitor->enter_expr_list = enter_expr_list;

@@ -35,6 +35,11 @@ prst: $(OBJS) parsetest.o $(MEMORY)
 	$(CC) -c $(CFLAGS) -DSTORAGE create.c
 	$(CC) -o $@ $^
 
+blockt: $(OBJS) blocktest.o $(MEMORY)
+	make -C ../memory
+	$(CC) -c $(CFLAGS) -DSTORAGE create.c
+	$(CC) -o $@ $^
+
 scant: $(OBJS) $(MEMORY) scantest.o
 	make -C ../memory
 	$(CC) -c $(CFLAGS) -DSTORAGE create.c
@@ -51,4 +56,4 @@ y.tab.c: $(YACC)
 	$(CC) -c $(CFLAGS) $*.c
 
 clean:
-	rm -rf $(TARGET) *~ keyword.c *.o y.tab.h y.tab.c y.output prst memt treet astt meant cgent
+	rm -rf $(TARGET) *~ keyword.c *.o y.tab.h y.tab.c y.output prst memt treet astt meant cgent blocktest

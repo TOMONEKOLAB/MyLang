@@ -187,6 +187,13 @@ StatementList* cs_create_statement_list(Statement* stmt) {
     return stmt_list;
 }
 
+Statement* cs_create_block_statement(StatementList* stmt_list) {
+    Statement* stmt = (Statement*)cs_malloc(sizeof(Statement));
+    stmt->type = BLOCK_STATEMENT;
+    stmt->u.block_s = stmt_list;
+    return stmt;
+}
+
 DeclarationList* cs_create_declaration_list(Declaration* decl) {
     DeclarationList* list = cs_malloc(sizeof(DeclarationList));
     list->next = NULL;

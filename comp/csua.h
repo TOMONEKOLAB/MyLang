@@ -149,6 +149,7 @@ struct Expression_tag {
 typedef enum {
     EXPRESSION_STATEMENT = 1,
     DECLARATION_STATEMENT,
+    BLOCK_STATEMENT,
     STATEMENT_TYPE_COUNT_PLUS_ONE
 } StatementType;
 
@@ -159,6 +160,7 @@ struct Statement_tag {
     union {
         Expression   *expression_s;
         Declaration  *declaration_s;
+        struct StatementList_tag *block_s;
     }u;
 
 };
@@ -247,6 +249,7 @@ char* cs_create_identifier(const char* str);
 
 Statement* cs_create_expression_statement(Expression* expr);
 Statement* cs_create_declaration_statement(CS_BasicType type, char* name, Expression* initializer);
+Statement* cs_create_block_statement(StatementList* stmt_list);
 StatementList* cs_create_statement_list(Statement* stmt);
 
 
