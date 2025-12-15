@@ -1,3 +1,147 @@
+# About this project
+
+このリポジトリは，簡易的なコンパイラとスタックベース仮想機（SVM）からなるツールチェーンです．入力の C-like ソース（`.cs`）をパースして AST を作成し，意味解析（MeanVisitor）でスコープ／型チェックを行い，CodegenVisitor でバイトコード（`.csb`）を生成，最後に SVM で実行します．
+
+以下に主要ファイルごとの実装（関数・構造体）とその役割，処理の流れをまとめます．
+
+---
+
+## 主要ファイルと実装内容
+
+- `comp/csua.h`
+  - 主要型定義（`Declaration`, `Expression`, `Statement`, `DeclarationList`, `CS_Compiler`, `CS_Executable` など）と API プロトタイプ．
+  - `Declaration` に `name`, `type`, `initializer`, `index`, `scope_level` を持つ（`scope_level`: 0=グローバル，1+ = ブロック深度）．
+  - `CS_Compiler` は `storage`, `stmt_list`, `decl_list`, `func_list`, `current_line` を保持．
+  - `CS_Executable` に定数プール・グローバル変数・ローカル変数・コードデータを保持するフィールドを定義．
+
+- `comp/create.c`
+  - AST 作成ユーティリティ：`cs_create_*` 系関数群（`cs_create_declaration`, `cs_create_block_statement`, `cs_create_expression_statement` など）．
+  - `cs_create_declaration()` は `Declaration` の初期化を行い `scope_level` を未決定（-1）で初期化．
+
+- `comp/util.c`
+  - コンパイラ共通ユーティリティ．
+  - 宣言リストの連結：`cs_chain_declaration()`，文リストの連結 `cs_chain_statement_list()` 等．
+  - ブロックスコープ管理：`cs_enter_block_scope()`, `cs_leave_block_scope()`（スタック構造でブロック毎の `DeclarationList` を保持）．
+  - カレントスコープの宣言登録：`cs_add_decl_to_current_block(Declaration*)`（登録時に `scope_level` を設定し，ローカル用連番 `index` を付与，ローカル一覧を蓄積）．
+  - ブロック内検索：`cs_search_decl_in_block(const char* name)`（内側→外側の順に検索）．
+  - 現在スコープ深度取得：`cs_current_scope_level()`．
+  - ローカル一覧取得：`cs_get_local_decl_list()`．
+
+- `comp/traversor.c`
+  - AST を再帰的に巡回する処理．`traverse_stmt()` / `traverse_expr()` とそれぞれの子ノードを再帰処理する `traverse_stmt_children()`, `traverse_expr_children()` を実装．
+  - Visitor インターフェースの enter/leave を呼び出す仕組み．
+
+- `comp/visitor.c`
+  - ツリービュー用の `Visitor` 実装（デバッグ出力）．
+  - 各式や文種別に対する enter/leave ハンドラをセットして返す `create_treeview_visitor()`．
+
+- `comp/meanvisitor.c`
+  - 意味解析用の Visitor（型検査，識別子解決，代入の型調整，ログ収集）．
+  - 主要ハンドラ：`leave_identexpr`（識別子の解決，ブロック内検索→グローバル検索→関数検索），各演算子の型チェック（`leave_addexpr` 等），`enter_declstmt`（宣言登録の統一処理）
+  - ブロック入退出時に `cs_enter_block_scope()` / `cs_leave_block_scope()` を呼び，`enter_declstmt` では `scope_level` に応じてグローバルは `compiler->decl_list` に，ローカルは `cs_add_decl_to_current_block()` に登録する．
+
+- `comp/codegenvisitor.c`
+  - バイトコード生成の Visitor 実装．
+  - `gen_byte_code(CodegenVisitor*, SVM_Opcode, ...)`：バイト列へ opcode とオペランドを書き込む．
+  - 定数は `CS_Executable.constant_pool` に追加，整数定数は `SVM_PUSH_INT` を出力．
+  - 識別子参照時は `Declaration->scope_level` を見てグローバル（`SVM_PUSH_STATIC_*` / `SVM_POP_STATIC_*`）かローカル（`SVM_PUSH_STACK_*` / `SVM_POP_STACK_*`）命令を出力する．
+  - 各式／文の leave ハンドラで適切な命令列を生成（加算で `SVM_ADD_INT` など）．
+
+- `comp/codegentest.c`（コード生成ドライバ）
+  - `copy_declaration()`：`compiler->decl_list`（グローバル）を `CS_Executable.global_variable` にコピー．
+  - `copy_local_declaration()`：`cs_get_local_decl_list()` から集めたローカル宣言を `CS_Executable.local_variable` にコピー．
+  - `code_generate()`：`create_codegen_visitor()` を使って AST を巡回しバイトコードを生成，`CS_Executable` を組み立てる．
+  - `serialize()`：a.csb 形式でヘッダ，定数プール，グローバル/ローカルの型，コード，スタックサイズを書き出す．
+  - `exec_disasm()`：生成した `CS_Executable` の逆アセンブル出力．
+
+- `comp/Makefile`, `comp/scopetest.c`, `comp/tests/*.cs`
+  - テスト／ビルドのターゲットや簡易テストドライバと `.cs` テストファイル．
+
+---
+
+## SVM 側（`svm/`）
+
+- `svm/svm.h`
+  - 命令コード列 `SVM_Opcode` を定義（`SVM_PUSH_INT`, `SVM_PUSH_STATIC_INT`, `SVM_PUSH_STACK_INT`, `SVM_POP_STATIC_INT`, `SVM_POP_STACK_INT`, `SVM_ADD_INT`, `SVM_INVOKE`, など）．
+  - `SVM_Value`（`int ival` / `double dval` の union），`SVM_Constant`，`SVM_Function` を定義．
+  - `SVM_VirtualMachine` 構造体に `constant_pool`, `global_variables`, `global_variable_types`, 新たに `local_variables`, `local_variable_types`, `local_variable_count`, `code`, `stack` 等を持つ．
+
+- `svm/svm.c`
+  - a.csb を読み込む `parse()`：ヘッダ → 定数プール → グローバル変数数と型 → ローカル変数数と型（拡張）→ コード → スタックサイズ を読み込む．
+  - `init_svm()` にてグローバル・ローカル変数領域を初期化．
+  - 命令実行ループ `svm_run()`：`fetch()` で opcode を読み `switch` により命令を処理．`SVM_PUSH_STATIC_INT`/`SVM_POP_STATIC_INT` はグローバルアクセス，`SVM_PUSH_STACK_INT`/`SVM_POP_STACK_INT` はローカルアクセス用に実装．
+  - 逆アセンブルルーチン `disasm()` を提供．
+
+- `svm/opinfo.c`
+  - 各 opcode の名称，パラメータ仕様文字列（例 `'i'` = 2バイトオペランド），スタック影響量などを持つ `OpcodeInfo` テーブル `svm_opcode_info[]` を定義．
+
+---
+
+## 主な構造体（抜粋）
+
+- `Declaration` (`comp/csua.h`)
+  - `char *name` : 変数名
+  - `TypeSpecifier *type` : 型情報
+  - `Expression *initializer` : 初期化式（あれば）
+  - `int index` : 実行時インデックス（グローバル配列かローカル配列のインデックス）
+  - `int scope_level` : 0=グローバル，1+ = ブロック深度
+
+- `Expression` (`comp/csua.h`)
+  - `ExpressionKind kind` と `union` によりリテラル，識別子，二項演算子，代入などを表現
+  - `TypeSpecifier *type` : 型推論／検査後にセットされる
+  - `int line_number` : 解析時の行番号
+
+- `Statement` / `StatementList`
+  - ブロック／宣言／式文を表す．ブロックは `StatementList*` を持つ．
+
+- `CS_Compiler` (`comp/csua.h`)
+  - `MEM_Storage storage`，`StatementList* stmt_list`，`DeclarationList* decl_list`（グローバル）等を保持
+
+- `CS_Executable` (`comp/csua.h`)
+  - `constant_pool`, `global_variable[]/count`, `local_variable[]/count`, `code`, `code_size` を持ち，`codegentest` がこれを `a.csb` としてシリアライズする
+
+- `SVM_VirtualMachine` (`svm/svm.h`)
+  - `constant_pool_count`/`constant_pool`
+  - `global_variable_count`/`global_variables`/`global_variable_types`
+  - `local_variable_count`/`local_variables`/`local_variable_types`
+  - `code`/`code_size`, `stack`/`stack_size`, 実行ポインタ `pc`, スタックポインタ `sp` など
+
+---
+
+## 全体の処理フロー（高レベル）
+
+1. パース段階
+   - `CS_compile()` が `yyparse()` を呼び，`csua.y`（Bison）により AST を生成．
+   - パーサは `translation_unit` ごとに関数定義は `compiler->func_list`，文は `compiler->stmt_list` にチェインする．
+
+2. 意味解析（MeanVisitor）
+   - `do_mean_check()` が `MeanVisitor` を生成し，`traverse_stmt` で AST を巡回する．
+   - ブロック開始で `cs_enter_block_scope()`，終了で `cs_leave_block_scope()` を呼ぶ．
+   - `enter_declstmt()` で宣言を登録：グローバルは `compiler->decl_list`，ローカルは `cs_add_decl_to_current_block()` に登録して `scope_level` とローカル用 `index` を割り当てる．
+   - 識別子参照は `cs_search_decl_in_block()` → `cs_search_decl_global()` → `cs_search_function()` の順で解決され，`Expression->type` がセットされる．
+
+3. コード生成（CodegenVisitor）
+   - `code_generate()` が `CodegenVisitor` を作成し，AST を巡回して `CS_Executable` の `constant_pool` と `code` を構築する．
+   - 参照先の `Declaration->scope_level` により命令を切り替え（グローバル：`PUSH/POP_STATIC`，ローカル：`PUSH/POP_STACK`）．
+   - 生成後，`CS_Executable` は `exec->global_variable`（グローバル定義）と `exec->local_variable`（収集されたローカル）を持つ．
+
+4. シリアライズ
+   - `serialize()` が `CS_Executable` を a.csb 形式で書き出す．フォーマットはヘッダ→定数プール→グローバル数+型→ローカル数+型→コード長+コード→スタックサイズ．
+
+5. 実行（SVM）
+   - SVM は a.csb を読み込んで `SVM_VirtualMachine` を初期化し，`init_svm()` でグローバル/ローカル領域をゼロ初期化する．
+   - 命令実行ループで各 opcode を実行し，ローカルとグローバルはそれぞれの領域に対して読み書きされる．
+
+---
+
+## 将来的な改善候補
+- ローカル変数をブロックフレーム単位で割り当てる（現在は全ローカルを連番で確保するため，スコープ解放や再利用が改善可能）．
+- `double` 型やその他の型のローカル対応のテストとバラエティ増強．
+- パーサ段階でのスコープ情報付与（パース直後にグローバル/ローカルを分離することで意味解析を簡潔にする）．
+
+---
+
+このドキュメントは主要な実装箇所とその責務，処理フローを，現行の実装に沿ってまとめたものです．ファイル内の関数／型の完全なシンボル一覧を自動抽出して追記することもできます．希望があれば自動抽出して反映します．
 # プロジェクト概要
 
 このリポジトリは小さなコンパイラ/仮想マシン（SVM）ツールチェーンを含み，C-like のソース（.cs）からバイトコード（.csb）を生成して SVM で実行/逆アセンブルできる構成になっています．以下に主要ファイルと，そこに実装されている主な関数/構造体と役割をまとめます．
