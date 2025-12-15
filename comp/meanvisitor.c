@@ -539,6 +539,13 @@ static void leave_declstmt(Statement* stmt, Visitor* visitor) {
     }
 }
 
+static void enter_blockstmt(Statement* stmt, Visitor* visitor) {
+    /* For semantic pass, entering a block could create a new scope. */
+}
+static void leave_blockstmt(Statement* stmt, Visitor* visitor) {
+    /* For now, no-op. */
+}
+
 
 MeanVisitor* create_mean_visitor() {
     visit_expr* enter_expr_list;
@@ -590,6 +597,7 @@ MeanVisitor* create_mean_visitor() {
     
     enter_stmt_list[EXPRESSION_STATEMENT]     = enter_exprstmt;
     enter_stmt_list[DECLARATION_STATEMENT]    = enter_declstmt;
+    enter_stmt_list[BLOCK_STATEMENT]          = enter_blockstmt;
     
     
     
@@ -621,6 +629,7 @@ MeanVisitor* create_mean_visitor() {
     
     leave_stmt_list[EXPRESSION_STATEMENT]     = leave_exprstmt;
     leave_stmt_list[DECLARATION_STATEMENT]    = leave_declstmt;
+    leave_stmt_list[BLOCK_STATEMENT]          = leave_blockstmt;
     
 
     ((Visitor*)visitor)->enter_expr_list = enter_expr_list;

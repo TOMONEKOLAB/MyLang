@@ -12,6 +12,7 @@ int yylex();
     char                *name;
     Expression          *expression;
     Statement           *statement;
+    StatementList       *statement_list;
     FunctionDeclaration *function_declaration;
     AssignmentOperator   assignment_operator;
     CS_BasicType         type_specifier;
@@ -76,6 +77,7 @@ int yylex();
 %type <assignment_operator> assignment_operator
 %type <type_specifier> type_specifier
 %type <statement> statement declaration_statement
+%type <statement_list> statement_list
 %type <function_declaration> function_definition
 
 %%
@@ -108,17 +110,18 @@ function_definition
 
 statement
 	: expression SEMICOLON 
-        {
-    /*
-           CS_Compiler* compiler = cs_get_current_compiler();
-           if (compiler) {
-               compiler->expr_list = cs_chain_expression_list(compiler->expr_list, $1);
-           }
-     */
-            $$ = cs_create_expression_statement($1);
-        }
-        | declaration_statement { /*printf("declaration_statement\n"); */}
-	;
+                {
+                        $$ = cs_create_expression_statement($1);
+                }
+                | declaration_statement { $$ = $1; }
+                | LC RC { $$ = cs_create_block_statement(NULL); }
+                | LC statement_list RC { $$ = cs_create_block_statement($2); }
+                ;
+
+statement_list
+                : statement { $$ = cs_create_statement_list($1); }
+                | statement_list statement { $$ = cs_chain_statement_list($1, $2); }
+                ;
         
 declaration_statement
         : type_specifier IDENTIFIER SEMICOLON 
