@@ -99,7 +99,7 @@ static void enter_identexpr(Expression* expr, Visitor* visitor) {
 }
 static void leave_identexpr(Expression* expr, Visitor* visitor) {
 //    fprintf(stderr, "leave identifierexpr %s\n", expr->u.identifier.name);
-    Declaration* decl = cs_search_decl_in_block();
+    Declaration* decl = cs_search_decl_in_block(expr->u.identifier.name);
     FunctionDeclaration* function = NULL;
     if (!decl) {
         decl = cs_search_decl_global(expr->u.identifier.name);
@@ -526,8 +526,19 @@ static void leave_exprstmt(Statement* stmt, Visitor* visitor) {
 
 static void enter_declstmt(Statement* stmt, Visitor* visitor) {
     CS_Compiler* compiler = ((MeanVisitor*)visitor)->compiler;
-    compiler->decl_list = cs_chain_declaration(compiler->decl_list, stmt->u.declaration_s);
-//    fprintf(stderr, "enter declstmt\n");    
+    int level = cs_current_scope_level();
+    stmt->u.declaration_s->scope_level = level;
+    if (level == 0) {
+        /* global: register into compiler global decl list (for serialization) */
+        compiler->decl_list = cs_chain_declaration(compiler->decl_list, stmt->u.declaration_s);
+    } else {
+        /* local: register into current block scope and local registry */
+        cs_add_decl_to_current_block(stmt->u.declaration_s);
+    }
+    fprintf(stderr, "enter declstmt name=%s, type=%s, scope=%d:\n",
+            stmt->u.declaration_s->name,
+            get_type_name(stmt->u.declaration_s->type->basic_type),
+            stmt->u.declaration_s->scope_level);
     
 }
 
@@ -540,10 +551,12 @@ static void leave_declstmt(Statement* stmt, Visitor* visitor) {
 }
 
 static void enter_blockstmt(Statement* stmt, Visitor* visitor) {
-    /* For semantic pass, entering a block could create a new scope. */
+    /* Enter new block scope for semantic pass. */
+    cs_enter_block_scope();
 }
 static void leave_blockstmt(Statement* stmt, Visitor* visitor) {
-    /* For now, no-op. */
+    /* Leave block scope. */
+    cs_leave_block_scope();
 }
 
 

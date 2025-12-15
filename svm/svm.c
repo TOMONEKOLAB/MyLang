@@ -100,23 +100,8 @@ static void disasm(SVM_VirtualMachine* svm) {
     for (int i = 0; i < svm->code_size; ++i, p++) {
         OpcodeInfo *oinfo = &svm_opcode_info[*p];
         add_rowcode(&dinfo, *p);
-        switch(*p) {
-            case SVM_PUSH_INT:
-            case SVM_POP_STATIC_INT: 
-            case SVM_PUSH_STATIC_INT:
-            case SVM_PUSH_FUNCTION:
-            case SVM_POP:
-            case SVM_ADD_INT:
-            case SVM_INVOKE: {
-//                printf("%s\n", oinfo->opname);
-                add_opname(&dinfo, oinfo->opname);
-                break;
-            }
-            default: {
-                fprintf(stderr, "unknown opcode [%02x] in disasm\n", *p);
-                exit(1);
-            }
-        }
+        /* always show opcode name (support new stack/local opcodes) */
+        add_opname(&dinfo, oinfo->opname);
         param_len = strlen(oinfo->parameter);
         for (int j = 0; j < param_len; ++j) {
             switch(oinfo->parameter[j]) {
@@ -193,6 +178,14 @@ static void parse(uint8_t* buf, SVM_VirtualMachine* svm) {
         }
     }
     
+    /* read local variables (new in format) */
+    svm->local_variable_count = read_int(&pos);
+    svm->local_variables = (SVM_Value*)MEM_malloc(sizeof(SVM_Value) * svm->local_variable_count);
+    svm->local_variable_types = (uint8_t*)MEM_malloc(sizeof(uint8_t) * svm->local_variable_count);
+    for (int i = 0; i < svm->local_variable_count; ++i) {
+        svm->local_variable_types[i] = read_byte(&pos);
+    }
+
     svm->code_size = read_int(&pos);
     printf("code_size = %d\n", svm->code_size);
     svm->code = (uint8_t*)MEM_malloc(svm->code_size);
@@ -212,6 +205,9 @@ static SVM_VirtualMachine* svm_create() {
     svm->constant_pool = NULL;
     svm->global_variables = NULL;
     svm->global_variable_types = NULL;
+    svm->local_variables = NULL;
+    svm->local_variable_types = NULL;
+    svm->local_variable_count = 0;
     svm->code = NULL;
     svm->constant_pool_count = 0;
     svm->global_variable_count = 0;
@@ -239,6 +235,12 @@ static void svm_delete(SVM_VirtualMachine* svm) {
     }
     if (svm->global_variable_types) {
         MEM_free(svm->global_variable_types);
+    }
+    if (svm->local_variables) {
+        MEM_free(svm->local_variables);
+    }
+    if (svm->local_variable_types) {
+        MEM_free(svm->local_variable_types);
     }
     if (svm->functions) {
         MEM_free(svm->functions);
@@ -305,6 +307,13 @@ static int read_global_i(SVM_VirtualMachine* svm, uint32_t idx) {
     return read_i(svm->global_variables, 0, idx);
 }
 
+static void write_local_i(SVM_VirtualMachine* svm, uint32_t idx, int iv) {
+    write_i(svm->local_variables, 0, idx, iv);
+}
+static int read_local_i(SVM_VirtualMachine* svm, uint32_t idx) {
+    return read_i(svm->local_variables, 0, idx);
+}
+
 
 static void init_svm(SVM_VirtualMachine* svm) {
     svm->stack = (SVM_Value*)MEM_malloc(sizeof(SVM_Value) * svm->stack_size);
@@ -329,6 +338,13 @@ static void init_svm(SVM_VirtualMachine* svm) {
             }
         }
     }    
+    for (int i = 0; i < svm->local_variable_count; ++i) {
+        switch(svm->local_variable_types[i]) {
+            case SVM_INT: svm->local_variables[i].ival = 0; break;
+            case SVM_DOUBLE: svm->local_variables[i].dval = 0.0; break;
+            default: { fprintf(stderr, "no such svm local type\n"); exit(1);} 
+        }
+    }
 }
 
 static void show_status(SVM_VirtualMachine* svm) {
@@ -391,10 +407,22 @@ static void svm_run(SVM_VirtualMachine* svm) {
 //                exit(1);
                 break;
             }
+            case SVM_POP_STACK_INT: {
+                uint16_t s_idx = fetch2(svm);
+                int iv = pop_i(svm);
+                write_local_i(svm, s_idx, iv);
+                break;
+            }
             case SVM_PUSH_STATIC_INT: {
                 uint16_t s_idx = fetch2(svm);
                 int iv = read_global_i(svm, s_idx);
 //                printf("iv = %d\n", iv);
+                push_i(svm, iv);
+                break;
+            }
+            case SVM_PUSH_STACK_INT: {
+                uint16_t s_idx = fetch2(svm);
+                int iv = read_local_i(svm, s_idx);
                 push_i(svm, iv);
                 break;
             }

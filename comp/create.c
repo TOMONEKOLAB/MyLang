@@ -170,6 +170,7 @@ static Declaration* cs_create_declaration(CS_BasicType type, char* name, Express
     decl->name = name;
     decl->initializer = initializer;
     decl->index = -1;
+    decl->scope_level = -1; /* unknown until semantic pass */
     return decl;        
 }
 
