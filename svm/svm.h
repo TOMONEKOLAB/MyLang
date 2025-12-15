@@ -102,6 +102,9 @@ struct SVM_VirtualMachine_tag {
     uint32_t       global_variable_count;
     SVM_Value     *global_variables;
     uint8_t       *global_variable_types;
+    uint32_t       local_variable_count;
+    SVM_Value     *local_variables;
+    uint8_t       *local_variable_types;
     uint32_t       code_size;
     uint8_t       *code;  
     uint32_t      function_count;

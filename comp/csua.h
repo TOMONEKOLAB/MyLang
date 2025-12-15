@@ -47,6 +47,7 @@ typedef struct {
     TypeSpecifier *type;
     Expression    *initializer;
     int           index;    
+    int           scope_level; /* 0 = global, >=1 = block depth */
 } Declaration;
 
 typedef struct {
@@ -223,6 +224,8 @@ typedef struct {
     CS_Variable     *global_variable;
     uint32_t        code_size;
     uint8_t         *code;
+    uint32_t         local_variable_count;
+    CS_Variable     *local_variable;
 } CS_Executable;
 
 
@@ -271,9 +274,15 @@ CS_Compiler* cs_get_current_compiler();
 DeclarationList* cs_chain_declaration(DeclarationList* decl_list, Declaration* decl);
 StatementList* cs_chain_statement_list(StatementList* stmt_list, Statement* stmt);
 FunctionDeclarationList* cs_chain_function_declaration_list(FunctionDeclarationList* func_list, FunctionDeclaration* func);
-Declaration* cs_search_decl_in_block();
+Declaration* cs_search_decl_in_block(const char* name);
+DeclarationList* cs_get_local_decl_list();
 Declaration* cs_search_decl_global(const char* name);
 FunctionDeclaration* cs_search_function(const char* name);
+/* Block scope management */
+void cs_enter_block_scope();
+void cs_leave_block_scope();
+void cs_add_decl_to_current_block(Declaration* decl);
+int cs_current_scope_level();
 
 
 /* scanner.c */

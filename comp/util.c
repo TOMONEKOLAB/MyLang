@@ -5,6 +5,15 @@
 
 static CS_Compiler *current_compiler = NULL;
 
+typedef struct BlockScope_tag {
+    DeclarationList *decls;
+    struct BlockScope_tag *next;
+} BlockScope;
+
+static BlockScope *block_stack = NULL;
+static DeclarationList *local_decl_list = NULL;
+static int local_counter = 0;
+
 void cs_set_current_compiler(CS_Compiler *compiler) {
     current_compiler = compiler;
 }
@@ -57,8 +66,55 @@ static Declaration* search_decls_from_list(DeclarationList* list, const char* na
     return NULL;
 }
 // search from a block temporary
-Declaration* cs_search_decl_in_block() {
+Declaration* cs_search_decl_in_block(const char* name) {
+    BlockScope *p = block_stack;
+    while (p) {
+        for (DeclarationList* dl = p->decls; dl; dl = dl->next) {
+            if (dl->decl && !strcmp(dl->decl->name, name)) return dl->decl;
+        }
+        p = p->next;
+    }
     return NULL;
+}
+
+void cs_enter_block_scope() {
+    BlockScope *b = (BlockScope*)cs_malloc(sizeof(BlockScope));
+    b->decls = NULL;
+    b->next = block_stack;
+    block_stack = b;
+}
+
+void cs_leave_block_scope() {
+    if (block_stack) {
+        BlockScope *p = block_stack;
+        block_stack = block_stack->next;
+        p->decls = NULL;
+        p->next = NULL;
+    }
+}
+
+void cs_add_decl_to_current_block(Declaration* decl) {
+    if (block_stack == NULL) return;
+    decl->scope_level = cs_current_scope_level();
+    /* assign a global local index for runtime local storage */
+    decl->index = local_counter++;
+    block_stack->decls = cs_chain_declaration(block_stack->decls, decl);
+    /* also record in local decl list for serialization */
+    local_decl_list = cs_chain_declaration(local_decl_list, decl);
+}
+
+DeclarationList* cs_get_local_decl_list() {
+    return local_decl_list;
+}
+
+int cs_current_scope_level() {
+    int level = 0;
+    BlockScope *p = block_stack;
+    while (p) {
+        level++;
+        p = p->next;
+    }
+    return level; /* 0 for global, 1 for first nested block, ... */
 }
 
 Declaration* cs_search_decl_global(const char* name) {

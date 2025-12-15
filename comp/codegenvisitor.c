@@ -128,8 +128,13 @@ static void leave_identexpr(Expression* expr, Visitor* visitor) {
                 switch(expr->type->basic_type) {
                     case CS_BOOLEAN_TYPE:
                     case CS_INT_TYPE: {
-                        gen_byte_code(c_visitor, SVM_PUSH_STATIC_INT,
-                                expr->u.identifier.u.declaration->index);
+                        if (expr->u.identifier.u.declaration->scope_level == 0) {
+                            gen_byte_code(c_visitor, SVM_PUSH_STATIC_INT,
+                                    expr->u.identifier.u.declaration->index);
+                        } else {
+                            gen_byte_code(c_visitor, SVM_PUSH_STACK_INT,
+                                    expr->u.identifier.u.declaration->index);
+                        }
                         break;
                     }
                     case CS_DOUBLE_TYPE: {
@@ -154,8 +159,13 @@ static void leave_identexpr(Expression* expr, Visitor* visitor) {
                 switch (expr->type->basic_type) {
                     case CS_BOOLEAN_TYPE:
                     case CS_INT_TYPE:    {
-                        gen_byte_code(c_visitor, SVM_POP_STATIC_INT, 
-                                expr->u.identifier.u.declaration->index);
+                        if (expr->u.identifier.u.declaration->scope_level == 0) {
+                            gen_byte_code(c_visitor, SVM_POP_STATIC_INT,
+                                    expr->u.identifier.u.declaration->index);
+                        } else {
+                            gen_byte_code(c_visitor, SVM_POP_STACK_INT,
+                                    expr->u.identifier.u.declaration->index);
+                        }
                         break;
                     }
                     case CS_DOUBLE_TYPE: {
@@ -176,8 +186,13 @@ static void leave_identexpr(Expression* expr, Visitor* visitor) {
                 switch(expr->type->basic_type) {
                     case CS_BOOLEAN_TYPE:
                     case CS_INT_TYPE: {
-                        gen_byte_code(c_visitor, SVM_PUSH_STATIC_INT,
-                                expr->u.identifier.u.declaration->index);
+                        if (expr->u.identifier.u.declaration->scope_level == 0) {
+                            gen_byte_code(c_visitor, SVM_PUSH_STATIC_INT,
+                                    expr->u.identifier.u.declaration->index);
+                        } else {
+                            gen_byte_code(c_visitor, SVM_PUSH_STACK_INT,
+                                    expr->u.identifier.u.declaration->index);
+                        }
                         break;
                     }
                     case CS_DOUBLE_TYPE: {

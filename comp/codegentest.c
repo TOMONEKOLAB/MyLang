@@ -25,6 +25,27 @@ static void copy_declaration(CS_Compiler* compiler, CS_Executable* exec) {
     exec->global_variable_count = size;
 }
 
+static void copy_local_declaration(CS_Executable* exec) {
+    DeclarationList* list = cs_get_local_decl_list();
+    int size = 0;
+    for (DeclarationList* p = list; p; p = p->next) ++size;
+    if (size == 0) {
+        exec->local_variable = NULL;
+        exec->local_variable_count = 0;
+        return;
+    }
+    CS_Variable* variables = (CS_Variable*)MEM_malloc(sizeof(CS_Variable) * size);
+    int i = 0;
+    for (DeclarationList* p = list; p; p = p->next, ++i) {
+        variables[i].name = MEM_strdup(p->decl->name);
+        TypeSpecifier* type = MEM_malloc(sizeof(TypeSpecifier));
+        type->basic_type = p->decl->type->basic_type;
+        variables[i].type = type;
+    }
+    exec->local_variable = variables;
+    exec->local_variable_count = size;
+}
+
 static CS_Executable* code_generate(CS_Compiler* compiler) {
     CS_Executable* exec = (CS_Executable*)MEM_malloc(sizeof(CS_Executable));
     memset(exec, 0x0, sizeof(CS_Executable));
@@ -37,6 +58,7 @@ static CS_Executable* code_generate(CS_Compiler* compiler) {
     
     
     copy_declaration(compiler, exec); // copy variables
+    copy_local_declaration(exec);
     CodegenVisitor* cgen_visitor = create_codegen_visitor(compiler, exec);
     
     StatementList* stmt_list = compiler->stmt_list;
@@ -207,6 +229,25 @@ static void serialize(CS_Executable* exec){
                 
         }
     }
+    /* write local variables */
+    write_int(exec->local_variable_count, fp);
+    for (int i = 0; i < exec->local_variable_count; ++i) {
+        switch(exec->local_variable[i].type->basic_type) {
+            case CS_BOOLEAN_TYPE:
+            case CS_INT_TYPE: {
+                write_char(SVM_INT, fp);
+                break;
+            }
+            case CS_DOUBLE_TYPE: {
+                write_char(SVM_DOUBLE, fp);
+                break;
+            }
+            default: {
+                fprintf(stderr, "No such type\n");
+                exit(1);
+            }
+        }
+    }
     
     
     
@@ -249,7 +290,7 @@ static void exec_disasm(CS_Executable* exec) {
         }
 
     }
-               
+
     fprintf(stderr, "-- code --\n");
     for (int i = 0; i < exec->code_size; ++i) {
         if (i % 16 == 0) fprintf(stderr, "\n");
@@ -267,22 +308,8 @@ static void exec_disasm(CS_Executable* exec) {
 
     for (int i = 0; i < exec->code_size; ++i) {
         OpcodeInfo *oinfo = &svm_opcode_info[code[i]];
-        switch(code[i]) {
-            case SVM_PUSH_INT: 
-            case SVM_POP_STATIC_INT: 
-            case SVM_PUSH_STATIC_INT:
-            case SVM_PUSH_FUNCTION:
-            case SVM_POP:
-            case SVM_ADD_INT:
-            case SVM_INVOKE: {
-                add_string(&dinfo, oinfo->opname);
-                break;
-            }
-            default: {
-                fprintf(stderr, "unknown opcode [%02x]in disassemble\n", code[i]);
-                exit(1);
-            }
-        }
+        /* print opcode name (supports new stack/local opcodes) */
+        add_string(&dinfo, oinfo->opname);
         for (int j = 0; j < strlen(oinfo->parameter); ++j) {
             switch(oinfo->parameter[j]) {
                 case 'i': {
