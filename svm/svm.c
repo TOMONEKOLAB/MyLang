@@ -446,22 +446,32 @@ static void svm_run(SVM_VirtualMachine* svm) {
                 printf("sp = %d\n", svm->sp);
                 printf("arg_count = %d\n", svm->functions[f_idx].arg_count);
                  */
-                switch (svm->functions[f_idx].f_type) {
-                    case NATIVE_FUNCTION: {
-                        SVM_Value val = svm->functions[f_idx].u.n_func(svm, 
-                                &svm->stack[svm->sp], 
-                                svm->functions[f_idx].arg_count);
-                        svm->sp -= svm->functions[f_idx].arg_count;
-                        svm->stack[svm->sp++] = val;                        
-                        break;
-                    }
-                    default: {
-                        fprintf(stderr, "no such function type in invoke\n");
-                        exit(1);
-                    }
+
+                if (f_idx >= svm->function_count) {
+                    fprintf(stderr, "invoke: invalid function index %u\n", (unsigned)f_idx);
+                    exit(1);
+                }
+                int argc = svm->functions[f_idx].arg_count;
+                if ((int)svm->sp < argc) {
+                    fprintf(stderr, "invoke: stack underflow (sp=%u argc=%d)\n",
+                            (unsigned)svm->sp, argc);
+                    exit(1);
                 }
 
+                SVM_Value *args = &svm->stack[svm->sp - argc];  // 引数先頭
 
+                switch (svm->functions[f_idx].f_type) {
+                    case NATIVE_FUNCTION: {
+                        SVM_Value ret = svm->functions[f_idx].u.n_func(svm, args, argc);
+
+                        svm->sp -= argc;          // 引数を消す
+                        svm->stack[svm->sp++] = ret; // 戻り値を積む
+                        break;
+                    }
+                    default:
+                        fprintf(stderr, "no such function type in invoke\n");
+                        exit(1);
+                }
                 break;
             }
             case SVM_POP: {

@@ -11,6 +11,7 @@ int yylex();
     double               dv;
     char                *name;
     Expression          *expression;
+    ExpressionList      *expression_list; //print追加
     Statement           *statement;
     StatementList       *statement_list;
     FunctionDeclaration *function_declaration;
@@ -79,6 +80,9 @@ int yylex();
 %type <statement> statement declaration_statement control_statement else_statement
 %type <statement_list> statement_list
 %type <function_declaration> function_definition
+
+//print追加
+%type <expression_list> argument_expression_list opt_argument_expression_list
 
 
 %%
@@ -232,10 +236,30 @@ unary_expression
 
 postfix_expression
         : primary_expression
-        | postfix_expression LP RP     { $$ = cs_create_function_call_expression($1, NULL); }
+        | postfix_expression LP opt_argument_expression_list RP{ $$ = cs_create_function_call_expression($1, $3);} //print変更
         | postfix_expression INCREMENT { $$ = cs_create_inc_dec_expression($1, INCREMENT_EXPRESSION);}
         | postfix_expression DECREMENT { $$ = cs_create_inc_dec_expression($1, DECREMENT_EXPRESSION);}
         ;
+
+//print追加
+opt_argument_expression_list
+        : { $$ = NULL; }
+        | argument_expression_list { $$ = $1; }
+        ;
+
+//print追加
+argument_expression_list
+        : expression { $$ = cs_chain_expression_list(NULL,$1); }
+        | argument_expression_list COMMA expression { $$ = cs_chain_expression_list($1, $3); }
+        ;
+
+/*
+print();
+print(1);
+print(a,b+1,3);
+これらが文法上通るように変更
+*/
+
 
 primary_expression
 	: LP expression RP { $$ = $2;}

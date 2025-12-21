@@ -12,6 +12,7 @@
 #include "../memory/MEM.h"
 
 typedef struct Expression_tag Expression;
+typedef struct ExpressionList_tag ExpressionList; //print追加
 typedef struct Visitor_tag Visitor;
 typedef struct MeanVisitor_tag MeanVisitor;
 typedef struct CodegenVisitor_tag CodegenVisitor;
@@ -87,7 +88,8 @@ typedef enum {
 
 
 typedef struct {
-    Expression  *function;    
+    Expression  *function;  
+    ExpressionList *argument; //print追加
 } FunctionCallExpression;
 
 typedef struct {
@@ -246,7 +248,7 @@ Expression* cs_create_double_expression(double v);
 Expression* cs_create_boolean_expression(CS_Boolean v);
 Expression* cs_create_identifier_expression(char* identifier);
 Expression* cs_create_inc_dec_expression(Expression* id_expr, ExpressionKind inc_dec);
-Expression* cs_create_function_call_expression(Expression* function, void* args);
+Expression* cs_create_function_call_expression(Expression* function, ExpressionList* args); //print変更
 Expression* cs_create_minus_expression(Expression* operand);
 Expression* cs_create_logical_not_expression(Expression* operand);
 Expression* cs_create_binary_expression(ExpressionKind kind, Expression* left, Expression* right);
