@@ -92,10 +92,14 @@ Expression* cs_create_inc_dec_expression(Expression* id_expr, ExpressionKind inc
     return expr;
 }
 
-// args is argument not yet
-Expression* cs_create_function_call_expression(Expression* function, void* args) {
-    Expression* expr = cs_create_expression(FUNCTION_CALL_EXPRESSION);
+//print変更
+Expression* cs_create_function_call_expression(Expression* function, ExpressionList* args) {
+    Expression* expr = (Expression*)cs_malloc(sizeof(Expression));
+    expr->kind = FUNCTION_CALL_EXPRESSION;
+    expr->type = NULL;
+    expr->line_number = get_current_line(); // もしあるなら
     expr->u.function_call_expression.function = function;
+    expr->u.function_call_expression.argument = args;  // ここが重要
     return expr;
 }
 

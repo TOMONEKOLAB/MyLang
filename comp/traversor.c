@@ -38,7 +38,7 @@ static void traverse_stmt_children(Statement* stmt, Visitor* visitor) {
     switch(stmt->type) {
         case EXPRESSION_STATEMENT: {
             traverse_expr(stmt->u.expression_s, visitor);
-          break;  
+            break;  
         }
         case DECLARATION_STATEMENT: {
             traverse_expr(stmt->u.declaration_s->initializer, visitor);
@@ -63,6 +63,13 @@ static void traverse_stmt_children(Statement* stmt, Visitor* visitor) {
         default: {
             fprintf(stderr, "No such stmt->type %d in traverse_stmt_children\n", stmt->type);
         }
+    }
+}
+
+//print追加
+static void traverse_expr_list(ExpressionList* list, Visitor* visitor) {
+    for (; list; list = list->next) {
+        traverse_expr(list->expression, visitor);
     }
 }
 
@@ -105,6 +112,7 @@ static void traverse_expr_children(Expression* expr, Visitor *visitor) {
             break;
         }
         case FUNCTION_CALL_EXPRESSION: {
+            traverse_expr_list(expr->u.function_call_expression.argument, visitor);
             traverse_expr(expr->u.function_call_expression.function, visitor);
             break;
         }
