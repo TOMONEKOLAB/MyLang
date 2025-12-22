@@ -15,7 +15,6 @@ int main(void) {
         fprintf(stderr, "Parse Error\n");
         exit(1);
     }
-    
 
     fclose(yyin);
     return 0;

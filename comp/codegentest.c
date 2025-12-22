@@ -35,15 +35,18 @@ static void copy_local_declaration(CS_Executable* exec) {
         return;
     }
     CS_Variable* variables = (CS_Variable*)MEM_malloc(sizeof(CS_Variable) * size);
+    uint32_t* scopes = (uint32_t*)MEM_malloc(sizeof(uint32_t) * size);
     int i = 0;
     for (DeclarationList* p = list; p; p = p->next, ++i) {
         variables[i].name = MEM_strdup(p->decl->name);
         TypeSpecifier* type = MEM_malloc(sizeof(TypeSpecifier));
         type->basic_type = p->decl->type->basic_type;
         variables[i].type = type;
+        scopes[i] = p->decl->scope_level;
     }
     exec->local_variable = variables;
     exec->local_variable_count = size;
+    exec->local_variable_scope_level = scopes;
 }
 
 static CS_Executable* code_generate(CS_Compiler* compiler) {
@@ -117,8 +120,16 @@ static void delete_executable(CS_Executable* exec) {
     if (exec->code != NULL) {
         MEM_free(exec->code);
     }
-    
-    
+    if (exec->local_variable) {
+        for (int i = 0; i < exec->local_variable_count; ++i) {
+            MEM_free(exec->local_variable[i].name);
+            MEM_free(exec->local_variable[i].type);
+        }
+        MEM_free(exec->local_variable);
+    }
+    if (exec->local_variable_scope_level) {
+        MEM_free(exec->local_variable_scope_level);
+    }
     MEM_free(exec);
 }
 
@@ -232,8 +243,6 @@ static void serialize(CS_Executable* exec){
 
     }
     
-    
-    
     write_int(exec->global_variable_count, fp);
     for (int i = 0; i < exec->global_variable_count; ++i) {
         switch(exec->global_variable[i].type->basic_type) {
@@ -256,6 +265,11 @@ static void serialize(CS_Executable* exec){
     /* write local variables */
     write_int(exec->local_variable_count, fp);
     for (int i = 0; i < exec->local_variable_count; ++i) {
+        /* write name length and name */
+        int namelen = strlen(exec->local_variable[i].name);
+        write_int(namelen, fp);
+        write_bytes((uint8_t*)exec->local_variable[i].name, namelen, fp);
+        /* write type */
         switch(exec->local_variable[i].type->basic_type) {
             case CS_BOOLEAN_TYPE:
             case CS_INT_TYPE: {
@@ -271,9 +285,9 @@ static void serialize(CS_Executable* exec){
                 exit(1);
             }
         }
+        /* write scope level */
+        write_int(exec->local_variable_scope_level[i], fp);
     }
-    
-    
     
     write_int(exec->code_size, fp);
     write_bytes(exec->code, exec->code_size, fp);
