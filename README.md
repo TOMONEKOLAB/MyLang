@@ -75,6 +75,17 @@ cd svm
 ./svm a.csb
 ```
 ***
+### print文
+#### コードの生成
+`/`へ移動して以下を実行してください．
+```bash
+make
+./comp/cgent ./comp/tests/print.cs
+cp a.csb ./svm
+cd svm
+./svm a.csb
+```
+***
 - 制御構文
     - if - else文
     - while文
