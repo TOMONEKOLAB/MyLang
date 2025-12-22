@@ -486,7 +486,7 @@ static void svm_run(SVM_VirtualMachine* svm) {
                 exit(1);                
             }
         }
-                              
+        
         running = svm->pc < svm->code_size;
     }
     show_status(svm);
