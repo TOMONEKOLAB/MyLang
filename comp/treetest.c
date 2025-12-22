@@ -38,7 +38,6 @@ int main(void) {
     delete_storage();
     MEM_dump_memory();
     
-    
     return 0;
 }
 

@@ -7,4 +7,5 @@ comp/y.tab.h
 memory/memtest
 svm/svm
 comp/blockt
+comp/scpt
 **/*.o

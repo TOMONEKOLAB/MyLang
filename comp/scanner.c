@@ -45,7 +45,6 @@ int get_current_line() {
     return current_line;
 }
 
-
 static void real_read() {
     if (buffer == NULL) {
         buffer = (uint8_t*)malloc(BUFSIZE);

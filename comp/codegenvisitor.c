@@ -419,6 +419,22 @@ static void enter_declstmt(Statement* stmt, Visitor* visitor) {
 
 static void leave_declstmt(Statement* stmt, Visitor* visitor) {
 //    fprintf(stderr, "leave declstmt\n");
+    Declaration* decl = stmt->u.declaration_s;
+    if (decl->initializer != NULL) {
+        traverse_expr(decl->initializer, visitor);
+        switch (decl->type->basic_type) {
+            case CS_BOOLEAN_TYPE:
+            case CS_INT_TYPE:
+                gen_byte_code((CodegenVisitor*)visitor, SVM_POP_STACK_INT, decl->index);
+                break;
+            case CS_DOUBLE_TYPE:
+                fprintf(stderr, "local double initializer not implemented in codegen\n");
+                exit(1);
+            default:
+                fprintf(stderr, "unknown type in leave_declstmt codegenvisitor\n");
+                exit(1);
+        }
+    }
 }
 
 static void enter_blockstmt(Statement* stmt, Visitor* visitor) {
@@ -457,7 +473,6 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     visitor->code = NULL;
     visitor->v_state = VISIT_NORMAL;
     visitor->assign_depth = 0;
-    
 
     enter_expr_list = (visit_expr*)MEM_malloc(sizeof(visit_expr) * EXPRESSION_KIND_PLUS_ONE);
     leave_expr_list = (visit_expr*)MEM_malloc(sizeof(visit_expr) * EXPRESSION_KIND_PLUS_ONE);
@@ -505,8 +520,6 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     
     notify_expr_list[ASSIGN_EXPRESSION]       = notify_assignexpr;
     
-    
-    
     leave_expr_list[BOOLEAN_EXPRESSION]       = leave_boolexpr;
     leave_expr_list[INT_EXPRESSION]           = leave_intexpr;
     leave_expr_list[DOUBLE_EXPRESSION]        = leave_doubleexpr;
@@ -538,7 +551,6 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     leave_stmt_list[BLOCK_STATEMENT]          = leave_blockstmt;
     leave_stmt_list[IF_STATEMENT]             = leave_ifstmt;
     
-    
     ((Visitor*)visitor)->enter_expr_list = enter_expr_list;
     ((Visitor*)visitor)->leave_expr_list = leave_expr_list;
     ((Visitor*)visitor)->enter_stmt_list = enter_stmt_list;
@@ -546,9 +558,5 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
 
     ((Visitor*)visitor)->notify_expr_list = notify_expr_list;
     
-    
-    
-    
     return visitor;
 }
-

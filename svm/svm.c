@@ -182,8 +182,27 @@ static void parse(uint8_t* buf, SVM_VirtualMachine* svm) {
     svm->local_variable_count = read_int(&pos);
     svm->local_variables = (SVM_Value*)MEM_malloc(sizeof(SVM_Value) * svm->local_variable_count);
     svm->local_variable_types = (uint8_t*)MEM_malloc(sizeof(uint8_t) * svm->local_variable_count);
-    for (int i = 0; i < svm->local_variable_count; ++i) {
-        svm->local_variable_types[i] = read_byte(&pos);
+    if (svm->local_variable_count > 0) {
+        svm->local_variable_names = (char**)MEM_malloc(sizeof(char*) * svm->local_variable_count);
+        svm->local_variable_scope_level = (uint32_t*)MEM_malloc(sizeof(uint32_t) * svm->local_variable_count);
+        for (int i = 0; i < svm->local_variable_count; ++i) {
+            int namelen = read_int(&pos);
+            if (namelen > 0) {
+                char *name = (char*)MEM_malloc(namelen + 1);
+                for (int j = 0; j < namelen; ++j) {
+                    name[j] = (char)read_byte(&pos);
+                }
+                name[namelen] = '\0';
+                svm->local_variable_names[i] = name;
+            } else {
+                svm->local_variable_names[i] = NULL;
+            }
+            svm->local_variable_types[i] = read_byte(&pos);
+            svm->local_variable_scope_level[i] = read_int(&pos);
+        }
+    } else {
+        svm->local_variable_scope_level = NULL;
+        svm->local_variable_names = NULL;
     }
 
     svm->code_size = read_int(&pos);
@@ -219,6 +238,8 @@ static SVM_VirtualMachine* svm_create() {
     svm->stack_value_type = NULL;
     svm->pc = 0;
     svm->sp = 0;
+    svm->local_variable_scope_level = NULL;
+    svm->local_variable_names = NULL;
     return svm;
 }
 
@@ -241,6 +262,15 @@ static void svm_delete(SVM_VirtualMachine* svm) {
     }
     if (svm->local_variable_types) {
         MEM_free(svm->local_variable_types);
+    }
+    if (svm->local_variable_scope_level) {
+        MEM_free(svm->local_variable_scope_level);
+    }
+    if (svm->local_variable_names) {
+        for (int i = 0; i < svm->local_variable_count; ++i) {
+            if (svm->local_variable_names[i]) MEM_free(svm->local_variable_names[i]);
+        }
+        MEM_free(svm->local_variable_names);
     }
     if (svm->functions) {
         MEM_free(svm->functions);
@@ -367,6 +397,70 @@ static void show_status(SVM_VirtualMachine* svm) {
             }
         }
     }
+    printf("\n--- local variable ---\n");
+    if (svm->local_variable_count == 0) {
+        printf("(none)\n");
+    } else if (svm->local_variable_scope_level == NULL) {
+        for (int i = 0; i < svm->local_variable_count; ++i) {
+            switch(svm->local_variable_types[i]) {
+                case SVM_INT:
+                    printf("[local %d:svm_int] = %d\n", i, svm->local_variables[i].ival);
+                    break;
+                case SVM_DOUBLE:
+                    printf("[local %d:svm_dbl] = %f\n", i, svm->local_variables[i].dval);
+                    break;
+                default:
+                    fprintf(stderr, "no such svm type\n"); exit(1);
+            }
+        }
+    } else {
+        uint32_t max_level = 0;
+        for (int i = 0; i < svm->local_variable_count; ++i) {
+            if (svm->local_variable_scope_level[i] > max_level) max_level = svm->local_variable_scope_level[i];
+        }
+        /* Print any local variables that have scope_level == 0 together with globals */
+        int any_global_from_local = 0;
+        for (int i = 0; i < svm->local_variable_count; ++i) {
+            if (svm->local_variable_scope_level[i] == 0) {
+                any_global_from_local = 1;
+                const char *name = (svm->local_variable_names && svm->local_variable_names[i]) ? svm->local_variable_names[i] : "<anon>";
+                switch(svm->local_variable_types[i]) {
+                    case SVM_INT:
+                        printf("  %s [local %d:svm_int] = %d\n", name, i, svm->local_variables[i].ival);
+                        break;
+                    case SVM_DOUBLE:
+                        printf("  %s [local %d:svm_dbl] = %f\n", name, i, svm->local_variables[i].dval);
+                        break;
+                    default:
+                        fprintf(stderr, "no such svm type\n"); exit(1);
+                }
+            }
+        }
+        if (!any_global_from_local) {
+            /* nothing to add to global section */
+        }
+        /* Print remaining local variables grouped by scope level (skip level 0)", */
+        for (uint32_t level = 1; level <= max_level; ++level) {
+            printf("scope_level=%u:\n", level);
+            int found = 0;
+            for (int i = 0; i < svm->local_variable_count; ++i) {
+                if (svm->local_variable_scope_level[i] != (int)level) continue;
+                found = 1;
+                const char *name = (svm->local_variable_names && svm->local_variable_names[i]) ? svm->local_variable_names[i] : "<anon>";
+                switch(svm->local_variable_types[i]) {
+                    case SVM_INT:
+                        printf("  %s [local %d:svm_int] = %d\n", name, i, svm->local_variables[i].ival);
+                        break;
+                    case SVM_DOUBLE:
+                        printf("  %s [local %d:svm_dbl] = %f\n", name, i, svm->local_variables[i].dval);
+                        break;
+                    default:
+                        fprintf(stderr, "no such svm type\n"); exit(1);
+                }
+            }
+            if (!found) printf("  (none)\n");
+        }
+    }
     printf("\n--- stack ---\n");
     for (int i = (svm->sp - 1); i >= 0; --i) {
         switch(svm->stack_value_type[i]) {
@@ -403,6 +497,7 @@ static void svm_run(SVM_VirtualMachine* svm) {
                 uint16_t s_idx = fetch2(svm); 
                 int iv = pop_i(svm);
                 write_global_i(svm, s_idx, iv);
+                fprintf(stderr, "DBG: POP_STATIC_INT idx=%u val=%d\n", (unsigned)s_idx, iv);
 //                show_status(svm);
 //                exit(1);
                 break;
@@ -411,6 +506,7 @@ static void svm_run(SVM_VirtualMachine* svm) {
                 uint16_t s_idx = fetch2(svm);
                 int iv = pop_i(svm);
                 write_local_i(svm, s_idx, iv);
+                fprintf(stderr, "DBG: POP_STACK_INT idx=%u val=%d\n", (unsigned)s_idx, iv);
                 break;
             }
             case SVM_PUSH_STATIC_INT: {

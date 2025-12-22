@@ -17,11 +17,8 @@
 #include "../memory/MEM.h"
 
 
-/*
- * 
- */
 int main(int argc, char** argv) {
-   
+
     char *ptr;
     ptr = (char*)MEM_malloc(10);
     for (int i = 0; i < 10; ++i) {
@@ -32,7 +29,6 @@ int main(int argc, char** argv) {
     MEM_dump_memory();
     
     MEM_Storage storage = MEM_open_storage(0);
-
 
     ptr = MEM_storage_malloc(storage, 17);
     for (int i = 0; i < 17; ++i) {
@@ -47,7 +43,6 @@ int main(int argc, char** argv) {
     MEM_dump_memory();
     MEM_dispose(storage);
     MEM_dump_memory();
-    
     
     return (EXIT_SUCCESS);
 }

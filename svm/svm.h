@@ -105,6 +105,8 @@ struct SVM_VirtualMachine_tag {
     uint32_t       local_variable_count;
     SVM_Value     *local_variables;
     uint8_t       *local_variable_types;
+    uint32_t      *local_variable_scope_level;
+    char         **local_variable_names;
     uint32_t       code_size;
     uint8_t       *code;  
     uint32_t      function_count;
@@ -114,7 +116,6 @@ struct SVM_VirtualMachine_tag {
     SVM_Value     *stack;
     uint32_t       pc;
     uint32_t       sp;    
-    
 };
 
 
