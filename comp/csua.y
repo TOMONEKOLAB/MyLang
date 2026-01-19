@@ -100,17 +100,24 @@ definition_or_statement
         }
         | statement  
         {
+           printf("DEBUG: Before chaining statement\n");
            CS_Compiler* compiler = cs_get_current_compiler();
            if (compiler) {
                compiler->stmt_list = cs_chain_statement_list(compiler->stmt_list, $1);
            }
+           printf("DEBUG: After chaining statement\n");
         }
         ;
 
 function_definition
-        : type_specifier IDENTIFIER LP RP SEMICOLON { $$ = cs_create_function_declaration($1, $2);}
-    
-
+        : type_specifier IDENTIFIER LP RP SEMICOLON { $$ = cs_create_function_declaration($1, $2, NULL);}
+        | type_specifier IDENTIFIER LP RP LC statement_list RC
+        {
+        /* statement_list をブロック化して body とする */
+        Statement* body = cs_create_block_statement($6);
+        /* 本体(body)を持つ関数定義を作成 */
+        $$ = cs_create_function_declaration($1, $2, body);
+        }
         ;
 
 statement
@@ -121,7 +128,7 @@ statement
                 | declaration_statement { $$ = $1; }
                 | LC RC { $$ = cs_create_block_statement(NULL); }
                 | LC statement_list RC { $$ = cs_create_block_statement($2); }
-                | control_statement;
+                | control_statement
                 ;
 
 control_statement
@@ -129,6 +136,20 @@ control_statement
                 {
                         $$ = cs_create_if_statement($3, $5, $6);
                 }
+                | WHILE LP expression RP statement
+                {
+                        $$ = cs_create_while_statement($3, $5);
+                }
+                | FOR LP declaration_statement expression SEMICOLON expression RP statement
+                {
+                        $$ = cs_create_for_statement($3, $4, $6, $8);
+                }
+                | FOR LP expression SEMICOLON expression SEMICOLON expression RP statement
+                {
+                        Statement *init_s = cs_create_expression_statement($3);
+                        $$ = cs_create_for_statement(init_s, $5, $7, $9);              
+                }
+
                 ;
 
 else_statement
@@ -183,6 +204,7 @@ assignment_expression
           $$ = cs_create_assignment_expression($1, $2, $3);
         }
         ;
+
 assignment_operator
         : ASSIGN_T        { $$ = ASSIGN;     }
         | ADD_ASSIGN_T    { $$ = ADD_ASSIGN; }

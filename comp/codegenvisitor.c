@@ -440,6 +440,7 @@ static void leave_declstmt(Statement* stmt, Visitor* visitor) {
 static void enter_blockstmt(Statement* stmt, Visitor* visitor) {
     /* block start: may affect local scope in future */
 }
+
 static void leave_blockstmt(Statement* stmt, Visitor* visitor) {
     /* block end */
 }
@@ -447,8 +448,25 @@ static void leave_blockstmt(Statement* stmt, Visitor* visitor) {
 static void enter_ifstmt(Statement* stmt, Visitor* visitor) {
     /* if statement condition evaluation */
 }
+
 static void leave_ifstmt(Statement* stmt, Visitor* visitor) {
     /* if statement end */
+}
+
+static void enter_whilestmt(Statement* stmt, Visitor* visitor) {
+    /* while statement start */
+}
+
+static void leave_whilestmt(Statement* stmt, Visitor* visitor) {
+    /* while statement end */
+}
+
+static void enter_forstmt(Statement* stmt, Visitor* visitor) {
+    /* for statement start */
+}
+
+static void leave_forstmt(Statement* stmt, Visitor* visitor) {
+    /* for statement end */
 }
 
 CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exec) {
@@ -484,8 +502,8 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     memset(enter_expr_list, 0, sizeof(visit_expr) * EXPRESSION_KIND_PLUS_ONE);
     memset(leave_expr_list, 0, sizeof(visit_expr) * EXPRESSION_KIND_PLUS_ONE);
     memset(notify_expr_list, 0, sizeof(visit_expr) * EXPRESSION_KIND_PLUS_ONE);    
-    memset(enter_stmt_list, 0, sizeof(visit_expr) * STATEMENT_TYPE_COUNT_PLUS_ONE);
-    memset(leave_stmt_list, 0, sizeof(visit_expr) * STATEMENT_TYPE_COUNT_PLUS_ONE);
+    memset(enter_stmt_list, 0, sizeof(visit_stmt) * STATEMENT_TYPE_COUNT_PLUS_ONE);
+    memset(leave_stmt_list, 0, sizeof(visit_stmt) * STATEMENT_TYPE_COUNT_PLUS_ONE);
 
     
     enter_expr_list[BOOLEAN_EXPRESSION]       = enter_boolexpr;
@@ -517,6 +535,8 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     enter_stmt_list[DECLARATION_STATEMENT]    = enter_declstmt;
     enter_stmt_list[BLOCK_STATEMENT]          = enter_blockstmt;
     enter_stmt_list[IF_STATEMENT]             = enter_ifstmt;
+    enter_stmt_list[WHILE_STATEMENT]          = enter_whilestmt;
+    enter_stmt_list[FOR_STATEMENT]            = enter_forstmt;
     
     notify_expr_list[ASSIGN_EXPRESSION]       = notify_assignexpr;
     
@@ -550,6 +570,8 @@ CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exe
     leave_stmt_list[DECLARATION_STATEMENT]    = leave_declstmt;
     leave_stmt_list[BLOCK_STATEMENT]          = leave_blockstmt;
     leave_stmt_list[IF_STATEMENT]             = leave_ifstmt;
+    leave_stmt_list[WHILE_STATEMENT]          = leave_whilestmt;
+    leave_stmt_list[FOR_STATEMENT]            = leave_forstmt;
     
     ((Visitor*)visitor)->enter_expr_list = enter_expr_list;
     ((Visitor*)visitor)->leave_expr_list = leave_expr_list;

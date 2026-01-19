@@ -40,6 +40,21 @@ blockt: $(OBJS) blocktest.o $(MEMORY)
 	$(CC) -c $(CFLAGS) -DSTORAGE create.c
 	$(CC) -o $@ $^
 
+ift: $(OBJS) iftest.o $(MEMORY)
+	make -C ../memory
+	$(CC) -c $(CFLAGS) -DSTORAGE create.c
+	$(CC) -o $@ $^
+
+whilet: $(OBJS) whiletest.o $(MEMORY)
+	make -C ../memory
+	$(CC) -c $(CFLAGS) -DSTORAGE create.c
+	$(CC) -o $@ $^
+
+fort: $(OBJS) fortest.o $(MEMORY)
+	make -C ../memory
+	$(CC) -c $(CFLAGS) -DSTORAGE create.c
+	$(CC) -o $@ $^
+
 scpt: $(OBJS) scopetest.o $(MEMORY)
 	make -C ../memory
 	$(CC) -c $(CFLAGS) -DSTORAGE create.c
@@ -61,4 +76,4 @@ y.tab.c: $(YACC)
 	$(CC) -c $(CFLAGS) $*.c
 
 clean:
-	rm -rf $(TARGET) *~ keyword.c *.o y.tab.h y.tab.c y.output prst memt treet astt meant cgent blocktest scpt
+	rm -rf $(TARGET) *~ keyword.c *.o y.tab.h y.tab.c y.output prst memt treet astt meant cgent blocktest scpt ift whilet fort

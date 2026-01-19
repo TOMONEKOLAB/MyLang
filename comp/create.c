@@ -386,6 +386,32 @@ Statement* cs_create_if_statement(Expression* expr, Statement* stmt_then, Statem
  * @param decl 宣言文
  * @return 作成されたリスト
  */
+Statement* cs_create_while_statement(Expression* expr, Statement* stmt_body) {
+    Statement* stmt = (Statement*)cs_malloc(sizeof(Statement));
+    stmt->type = WHILE_STATEMENT;
+    stmt->u.while_s = cs_malloc(sizeof(*(stmt->u.while_s)));
+    stmt->u.while_s->condition = expr;
+    stmt->u.while_s->body = stmt_body;
+    return stmt;
+}
+
+Statement* cs_create_for_statement(Statement* init_stmt, Expression* condition, Expression* increment, Statement* body_stmt) {
+    Statement* stmt = (Statement*)cs_malloc(sizeof(Statement));
+    stmt->type = FOR_STATEMENT;
+    stmt->u.for_s = cs_malloc(sizeof(*(stmt->u.for_s)));
+    stmt->u.for_s->init_s = init_stmt;
+    stmt->u.for_s->condition = condition;
+    stmt->u.for_s->increment = increment;
+    stmt->u.for_s->body = body_stmt;
+    return stmt;
+}
+
+/**
+ * @brief 宣言文のリストを作成
+ *
+ * @param decl 宣言文
+ * @return 作成されたリスト
+ */
 DeclarationList* cs_create_declaration_list(Declaration* decl) {
     DeclarationList* list = cs_malloc(sizeof(DeclarationList));
     list->next = NULL;
@@ -401,11 +427,13 @@ DeclarationList* cs_create_declaration_list(Declaration* decl) {
  * @param name 関数の名前
  * @return 生成された関数宣言
  */
-FunctionDeclaration* cs_create_function_declaration(CS_BasicType type, char *name) {
+FunctionDeclaration* cs_create_function_declaration(CS_BasicType type, char *name, Statement* body) {
+
     FunctionDeclaration* decl = (FunctionDeclaration*)cs_malloc(sizeof(FunctionDeclaration));
     decl->type = cs_create_type_specifier(type);
     decl->name = name;
     decl->index = -1;
+    decl->body = body;
     return decl;
 }
 
