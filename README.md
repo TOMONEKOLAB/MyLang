@@ -84,7 +84,6 @@ cd svm
 #### コードの生成
 `/`へ移動して以下を実行してください．
 ```bash
-make
 ./comp/cgent ./comp/tests/print.cs
 cp a.csb ./svm
 cd svm
@@ -119,4 +118,5 @@ cd svm
 
 ## Gitのブランチについて
 基本的に1つの要素につき1つのブランチを切るようにしてください．
+
 
