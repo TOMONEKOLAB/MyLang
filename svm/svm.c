@@ -586,6 +586,7 @@ static void svm_run(SVM_VirtualMachine* svm) {
         running = svm->pc < svm->code_size;
     }
     /* clear stack contents and types */
+    /* clear stack contents and types, then reset sp */
     if (svm->stack && svm->stack_size > 0) {
         memset(svm->stack, 0, sizeof(SVM_Value) * svm->stack_size);
     }
