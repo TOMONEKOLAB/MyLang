@@ -93,27 +93,42 @@ cd svm
 ### 制御構文
 ### if - else文
 #### テスト
+特にないです
 ```bash
 ```
 #### コードの生成
 `/`へ移動して以下を実行してください．
 ```bash
+./comp/cgent ./comp/tests/if.cs
+cp a.csb ./svm
+cd svm
+./svm a.csb
 ```
 ### while文
 #### テスト
+特にないです
 ```bash
 ```
 #### コードの生成
 `/`へ移動して以下を実行してください．
 ```bash
+./comp/cgent ./comp/tests/while.cs
+cp a.csb ./svm
+cd svm
+./svm a.csb
 ```
 ### for文
 #### テスト
+特にないです
 ```bash
 ```
 #### コードの生成
 `/`へ移動して以下を実行してください．
 ```bash
+./comp/cgent ./comp/tests/for.cs
+cp a.csb ./svm
+cd svm
+./svm a.csb
 ```
 
 ## Gitのブランチについて
