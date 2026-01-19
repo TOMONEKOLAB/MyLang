@@ -52,10 +52,11 @@ typedef struct {
 } Declaration;                                       // 宣言
 
 typedef struct {
-    char          *name;                             // 関数名
-    TypeSpecifier *type;                             // 型
-    int            index;                            // 関数番号
-} FunctionDeclaration;                               // 関数宣言
+    char          *name;
+    TypeSpecifier *type;
+    int            index;   
+    Statement     *body;
+} FunctionDeclaration;
 
 typedef enum {
     BOOLEAN_EXPRESSION = 1,                         // booleanリテラル
@@ -150,12 +151,14 @@ struct Expression_tag {                                     // 式
 /*  Statement */
 
 typedef enum {
-    EXPRESSION_STATEMENT = 1,                               // 式文
-    DECLARATION_STATEMENT,                                  // 宣言文
-    BLOCK_STATEMENT,                                        // ブロック文
-    IF_STATEMENT,                                           // if文
-    STATEMENT_TYPE_COUNT_PLUS_ONE                           // 終端/カウント用の値
-} StatementType;                                            // 文の種類
+    EXPRESSION_STATEMENT = 1,
+    DECLARATION_STATEMENT,
+    BLOCK_STATEMENT,
+    IF_STATEMENT,
+    WHILE_STATEMENT,
+    FOR_STATEMENT,
+    STATEMENT_TYPE_COUNT_PLUS_ONE
+} StatementType;
 
 
 struct Statement_tag {                                      // 文
@@ -166,10 +169,20 @@ struct Statement_tag {                                      // 文
         Declaration  *declaration_s;                        // 宣言文
         struct StatementList_tag *block_s;                  // ブロック文
         struct {
-            Expression *condition;                          // 条件式
-            Statement  *then_s;                             // then節
-            Statement  *else_s;                             // else節
-        } *if_s;                                            // if文
+            Expression *condition;
+            Statement  *then_s;
+            Statement  *else_s;
+        } *if_s;
+        struct {
+            Expression *condition;
+            Statement  *body;
+        } *while_s;
+        struct {
+            Statement *init_s;
+            Expression *condition;
+            Expression *increment;
+            Statement  *body;
+        } *for_s;
     }u;
 };
 
@@ -262,13 +275,16 @@ Statement* cs_create_expression_statement(Expression* expr);
 Statement* cs_create_declaration_statement(CS_BasicType type, char* name, Expression* initializer);
 Statement* cs_create_block_statement(StatementList* stmt_list);
 Statement* cs_create_if_statement(Expression* expr, Statement* stmt_then, Statement* stmt_else);
+Statement* cs_create_while_statement(Expression* expr, Statement* stmt_body);
+Statement* cs_create_for_statement(Statement* init_s, Expression* condition, Expression* increment, Statement* body_stmt);
+
 StatementList* cs_create_statement_list(Statement* stmt);
 
 
 DeclarationList* cs_create_declaration_list(Declaration* decl);
 TypeSpecifier* cs_create_type_specifier(CS_BasicType type);
 
-FunctionDeclaration* cs_create_function_declaration(CS_BasicType type, char *name);
+FunctionDeclaration* cs_create_function_declaration(CS_BasicType type, char *name, Statement* body);
 FunctionDeclarationList* cs_create_function_declaration_list(FunctionDeclaration* func);
 
 

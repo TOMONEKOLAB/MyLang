@@ -568,6 +568,22 @@ static void leave_ifstmt(Statement* stmt, Visitor* visitor) {
 //    fprintf(stderr, "leave ifstmt\n");
 }
 
+static void enter_whilestmt(Statement* stmt, Visitor* visitor) {
+//    fprintf(stderr, "enter whilestmt :\n");
+}
+
+static void leave_whilestmt(Statement* stmt, Visitor* visitor) {
+//    fprintf(stderr, "leave whilestmt\n");
+}
+
+static void enter_forstmt(Statement* stmt, Visitor* visitor) {
+//    fprintf(stderr, "enter forstmt :\n");
+}
+
+static void leave_forstmt(Statement* stmt, Visitor* visitor) {
+//    fprintf(stderr, "leave forstmt\n");
+}
+
 MeanVisitor* create_mean_visitor() {
     visit_expr* enter_expr_list;
     visit_expr* leave_expr_list;
@@ -620,7 +636,8 @@ MeanVisitor* create_mean_visitor() {
     enter_stmt_list[DECLARATION_STATEMENT]    = enter_declstmt;
     enter_stmt_list[BLOCK_STATEMENT]          = enter_blockstmt;
     enter_stmt_list[IF_STATEMENT]             = enter_ifstmt;
-    
+    enter_stmt_list[WHILE_STATEMENT]          = enter_whilestmt;
+    enter_stmt_list[FOR_STATEMENT]            = enter_forstmt;
     
     
     leave_expr_list[BOOLEAN_EXPRESSION]       = leave_boolexpr;
@@ -653,7 +670,8 @@ MeanVisitor* create_mean_visitor() {
     leave_stmt_list[DECLARATION_STATEMENT]    = leave_declstmt;
     leave_stmt_list[BLOCK_STATEMENT]          = leave_blockstmt;
     leave_stmt_list[IF_STATEMENT]             = leave_ifstmt;
-    
+    leave_stmt_list[WHILE_STATEMENT]          = leave_whilestmt;
+    leave_stmt_list[FOR_STATEMENT]            = leave_forstmt;
 
     ((Visitor*)visitor)->enter_expr_list = enter_expr_list;
     ((Visitor*)visitor)->leave_expr_list = leave_expr_list;
@@ -661,7 +679,7 @@ MeanVisitor* create_mean_visitor() {
     ((Visitor*)visitor)->leave_stmt_list = leave_stmt_list;
     ((Visitor*)visitor)->notify_expr_list = NULL;
             
-            
+
     
     
 

@@ -364,6 +364,31 @@ static void leave_ifstmt(Statement* stmt, Visitor* visitor) {
     fprintf(stderr, "leave if statement\n");
 }
 
+static void enter_whilestmt(Statement* stmt, Visitor* visitor) {
+    print_depth();
+    fprintf(stderr, "enter while statement :\n");
+    increment();
+}
+
+static void leave_whilestmt(Statement* stmt, Visitor* visitor) {
+    decrement();
+    print_depth();
+    fprintf(stderr, "leave while statement\n");
+}
+
+static void enter_forstmt(Statement* stmt, Visitor* visitor) {
+    print_depth();
+    fprintf(stderr, "enter for statement :\n");
+    increment();
+}
+
+static void leave_forstmt(Statement* stmt, Visitor* visitor) {
+    decrement();
+    print_depth();
+    fprintf(stderr, "leave for statement\n");
+}
+
+
 Visitor* create_treeview_visitor() {
     visit_expr* enter_expr_list;
     visit_expr* leave_expr_list;
@@ -407,6 +432,8 @@ Visitor* create_treeview_visitor() {
     enter_stmt_list[DECLARATION_STATEMENT]    = enter_declstmt;
     enter_stmt_list[BLOCK_STATEMENT]          = enter_blockstmt;
     enter_stmt_list[IF_STATEMENT]             = enter_ifstmt;
+    enter_stmt_list[WHILE_STATEMENT]          = enter_whilestmt;
+    enter_stmt_list[FOR_STATEMENT]            = enter_forstmt;
     
     
     
@@ -440,6 +467,8 @@ Visitor* create_treeview_visitor() {
     leave_stmt_list[DECLARATION_STATEMENT]    = leave_declstmt;
     leave_stmt_list[BLOCK_STATEMENT]          = leave_blockstmt;
     leave_stmt_list[IF_STATEMENT]             = leave_ifstmt;
+    leave_stmt_list[WHILE_STATEMENT]          = leave_whilestmt;
+    leave_stmt_list[FOR_STATEMENT]            = leave_forstmt;
     
 
     visitor->enter_expr_list = enter_expr_list;
