@@ -100,6 +100,7 @@ cp a.csb ./svm
 cd svm
 ./svm a.csb
 ```
+***
 ### while文
 #### テスト
 特にないです
@@ -111,6 +112,7 @@ cp a.csb ./svm
 cd svm
 ./svm a.csb
 ```
+***
 ### for文
 #### テスト
 特にないです
