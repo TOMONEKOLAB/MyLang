@@ -585,6 +585,14 @@ static void svm_run(SVM_VirtualMachine* svm) {
         
         running = svm->pc < svm->code_size;
     }
+    /* clear stack contents and types */
+    if (svm->stack && svm->stack_size > 0) {
+        memset(svm->stack, 0, sizeof(SVM_Value) * svm->stack_size);
+    }
+    if (svm->stack_value_type && svm->stack_size > 0) {
+        memset(svm->stack_value_type, 0, sizeof(uint8_t) * svm->stack_size);
+    }
+    svm->sp = 0;
     show_status(svm);
 
 }
@@ -598,7 +606,7 @@ int main(int argc, char *argv[]) {
     bool disasm_mode = false;
     int file_idx = 1;
     if (argc < 2) {
-        fprintf(stderr, "Usage ./svm [optino] file\n");
+        fprintf(stderr, "Usage ./svm [option] file\n");
         exit(1);
     }
     
