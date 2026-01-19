@@ -534,20 +534,24 @@ static void svm_run(SVM_VirtualMachine* svm) {
                 break;
             }
             case SVM_INVOKE: {
+                // スタックから引数数を取得（コンパイラが埋め込んだ値）
+                int argc = pop_i(svm);
+
+                // 関数インデックスを取得
                 uint16_t f_idx = pop_i(svm);
                 /*
                 printf("function id = %d\n", f_idx);
                 printf("function count = %d\n", svm->function_count);
                 printf("name = %s\n", svm->functions[f_idx].name);
                 printf("sp = %d\n", svm->sp);
-                printf("arg_count = %d\n", svm->functions[f_idx].arg_count);
+                printf("arg_count = %d\n", argc);
                  */
 
                 if (f_idx >= svm->function_count) {
                     fprintf(stderr, "invoke: invalid function index %u\n", (unsigned)f_idx);
                     exit(1);
                 }
-                int argc = svm->functions[f_idx].arg_count;
+
                 if ((int)svm->sp < argc) {
                     fprintf(stderr, "invoke: stack underflow (sp=%u argc=%d)\n",
                             (unsigned)svm->sp, argc);
