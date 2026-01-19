@@ -1,4 +1,5 @@
 # プログラミング言語の作成
+[発表資料のリンク](https://docs.google.com/presentation/d/1tyiaG5JkJ-qixRZYj8LCGgRz4VqxT-7dOQWJ1MXNu0I/edit?usp=sharing)
 
 ## メンバー一覧
 - AL23075 宇野智己
@@ -127,3 +128,4 @@ cd svm
 
 ## Gitのブランチについて
 基本的に1つの要素につき1つのブランチを切るようにしてください．
+
