@@ -377,6 +377,24 @@ static void enter_funccallexpr(Expression* expr, Visitor* visitor) {
 }
 static void leave_funccallexpr(Expression* expr, Visitor* visitor) {
 //    fprintf(stderr, "leave function call\n");
+
+    // 引数数をカウント
+    int arg_count = 0;
+    ExpressionList* arg_list = expr->u.function_call_expression.argument;
+    while (arg_list) {
+        arg_count++;
+        arg_list = arg_list->next;
+    }
+
+    // 引数数をスタックにプッシュ
+    CodegenVisitor* c_visitor = (CodegenVisitor*)visitor;
+    CS_Executable* exec = c_visitor->exec;
+    CS_ConstantPool cp;
+    cp.type = CS_CONSTANT_INT;
+    cp.u.c_int = arg_count;
+    int idx = add_constant(exec, &cp);
+    gen_byte_code(c_visitor, SVM_PUSH_INT, idx);
+
     gen_byte_code((CodegenVisitor*)visitor, SVM_INVOKE);
 }
 
