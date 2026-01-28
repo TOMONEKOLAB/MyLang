@@ -82,7 +82,7 @@ CS_Boolean CS_compile(CS_Compiler* compiler, FILE *fin) {
     if (yyparse()) {
         fprintf(stderr, "Parse Error");
         exit(1);
-    }   
+    }
     
     return do_mean_check((compiler));
 }

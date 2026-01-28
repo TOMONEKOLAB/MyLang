@@ -100,12 +100,10 @@ definition_or_statement
         }
         | statement  
         {
-           printf("DEBUG: Before chaining statement\n");
            CS_Compiler* compiler = cs_get_current_compiler();
            if (compiler) {
                compiler->stmt_list = cs_chain_statement_list(compiler->stmt_list, $1);
            }
-           printf("DEBUG: After chaining statement\n");
         }
         ;
 

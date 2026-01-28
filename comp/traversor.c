@@ -51,35 +51,10 @@ static void traverse_stmt_children(Statement* stmt, Visitor* visitor) {
             }
             break;
         }
-        case IF_STATEMENT: {
-            traverse_expr(stmt->u.if_s->condition, visitor);
-            traverse_stmt(stmt->u.if_s->then_s, visitor);
-            if (stmt->u.if_s->else_s) {
-                traverse_stmt(stmt->u.if_s->else_s, visitor);
-            }
+        case IF_STATEMENT:
+        case WHILE_STATEMENT:
+        case FOR_STATEMENT:
             break;
-        }
-        case WHILE_STATEMENT: {
-            traverse_expr(stmt->u.while_s->condition, visitor);
-            traverse_stmt(stmt->u.while_s->body, visitor);
-            break;
-        }
-        case FOR_STATEMENT: {
-            if (!stmt->u.for_s) break;
-            if (stmt->u.for_s->init_s) {
-                traverse_stmt(stmt->u.for_s->init_s, visitor);
-            }
-            if (stmt->u.for_s->condition) {
-                traverse_expr(stmt->u.for_s->condition, visitor);
-            }
-            if (stmt->u.for_s->increment) {
-                traverse_expr(stmt->u.for_s->increment, visitor);
-            }
-            if (stmt->u.for_s->body) {
-                traverse_stmt(stmt->u.for_s->body, visitor);
-            }
-            break;
-        }
             
         default: {
             fprintf(stderr, "No such stmt->type %d in traverse_stmt_children\n", stmt->type);

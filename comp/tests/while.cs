@@ -2,18 +2,22 @@ int print();
 int i;
 
 i = 0;
-
-while(i < 5) {
+while (i < 5) {
     print();
     i = i + 1;
 }
-int a;
 
-{
-    while (a != 0) {
-        a = a + 1;
-        a = 0;
+i = 0;
+while (i < 10) {
+    i = i + 1;
+    if (i > 5) {
+        i = 10;
     }
 }
+print(i);
 
-print();
+i = 10;
+while (i < 5) {
+    i = i + 1;
+}
+print(i);

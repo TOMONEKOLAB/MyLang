@@ -1,9 +1,22 @@
 int print();
-int i;
+int sum;
 
-i = 0;
-int a;
-
-for(int i = 0; i < 5; i = i + 1) {
-    a = i;
+sum = 0;
+for (int i = 0; i < 5; i = i + 1) {
+    sum = sum + i;
+    print();
 }
+
+sum = 0;
+for (int i = 0; i < 10; i = i + 1) {
+    if (i > 5) {
+        sum = sum + i;
+    }
+}
+print();
+
+sum = 0;
+for (int i = 0; i < 5; i = i + 1) {
+    sum = sum + i;
+}
+print();

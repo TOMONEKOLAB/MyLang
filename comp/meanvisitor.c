@@ -561,27 +561,66 @@ static void leave_blockstmt(Statement* stmt, Visitor* visitor) {
 }
 
 static void enter_ifstmt(Statement* stmt, Visitor* visitor) {
-//    fprintf(stderr, "enter ifstmt :\n");
+    /* 条件式の型チェック */
+    if (stmt->u.if_s->condition) {
+        traverse_expr(stmt->u.if_s->condition, visitor);
+    }
+    
+    /* then ブロックの型チェック */
+    if (stmt->u.if_s->then_s) {
+        traverse_stmt(stmt->u.if_s->then_s, visitor);
+    }
+    
+    /* else ブロックの型チェック */
+    if (stmt->u.if_s->else_s) {
+        traverse_stmt(stmt->u.if_s->else_s, visitor);
+    }
 }
 
 static void leave_ifstmt(Statement* stmt, Visitor* visitor) {
-//    fprintf(stderr, "leave ifstmt\n");
+    /* 何もしない */
 }
 
 static void enter_whilestmt(Statement* stmt, Visitor* visitor) {
-//    fprintf(stderr, "enter whilestmt :\n");
+    /* 条件式の型チェック */
+    if (stmt->u.while_s->condition) {
+        traverse_expr(stmt->u.while_s->condition, visitor);
+    }
+    
+    /* ループ本体の型チェック */
+    if (stmt->u.while_s->body) {
+        traverse_stmt(stmt->u.while_s->body, visitor);
+    }
 }
 
 static void leave_whilestmt(Statement* stmt, Visitor* visitor) {
-//    fprintf(stderr, "leave whilestmt\n");
+    /* 何もしない */
 }
 
 static void enter_forstmt(Statement* stmt, Visitor* visitor) {
-//    fprintf(stderr, "enter forstmt :\n");
+    /* 初期化式の型チェック */
+    if (stmt->u.for_s->init_s) {
+        traverse_stmt(stmt->u.for_s->init_s, visitor);
+    }
+    
+    /* 条件式の型チェック */
+    if (stmt->u.for_s->condition) {
+        traverse_expr(stmt->u.for_s->condition, visitor);
+    }
+    
+    /* ループ本体の型チェック */
+    if (stmt->u.for_s->body) {
+        traverse_stmt(stmt->u.for_s->body, visitor);
+    }
+    
+    /* 更新式の型チェック */
+    if (stmt->u.for_s->increment) {
+        traverse_expr(stmt->u.for_s->increment, visitor);
+    }
 }
 
 static void leave_forstmt(Statement* stmt, Visitor* visitor) {
-//    fprintf(stderr, "leave forstmt\n");
+    /* 何もしない */
 }
 
 MeanVisitor* create_mean_visitor() {

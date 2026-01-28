@@ -6,6 +6,49 @@
 #include "visitor.h"
 #include "../svm/svm.h"
 
+/* Control flow context for managing jumps */
+typedef enum {
+    CT_IF,
+    CT_WHILE,
+    CT_FOR
+} ControlType;
+
+typedef struct ControlContext {
+    ControlType type;
+    uint32_t loop_start;     /* for loops, position of loop start */
+    uint32_t jif_patch_pos;  /* position of JUMP_IF_FALSE to patch */
+    uint32_t jmp_patch_pos;  /* position of else-end JUMP to patch */
+} ControlContext;
+
+typedef struct {
+    ControlContext stack[32];
+    int depth;
+} ControlStack;
+
+static ControlStack ctrl_stack = {0};
+
+static void push_ctrl(ControlType type) {
+    if (ctrl_stack.depth >= 32) {
+        fprintf(stderr, "Control stack overflow\n");
+        exit(1);
+    }
+    ctrl_stack.stack[ctrl_stack.depth].type = type;
+    ctrl_stack.stack[ctrl_stack.depth].loop_start = 0;
+    ctrl_stack.stack[ctrl_stack.depth].jif_patch_pos = 0;
+    ctrl_stack.stack[ctrl_stack.depth].jmp_patch_pos = 0;
+    ctrl_stack.depth++;
+}
+
+static ControlContext* top_ctrl(void) {
+    if (ctrl_stack.depth == 0) return NULL;
+    return &ctrl_stack.stack[ctrl_stack.depth - 1];
+}
+
+static void pop_ctrl(void) {
+    if (ctrl_stack.depth > 0) ctrl_stack.depth--;
+}
+
+
 
 static size_t get_opsize(OpcodeInfo *op) {
     size_t size = strlen(op->parameter);
@@ -277,42 +320,52 @@ static void enter_gtexpr(Expression* expr, Visitor* visitor) {
 //    fprintf(stderr, "enter gtexpr : > \n");
 }
 static void leave_gtexpr(Expression* expr, Visitor* visitor) {
-//    fprintf(stderr, "leave gtexpr\n");
+    gen_byte_code((CodegenVisitor*)visitor, SVM_GT_INT);
 }
 
 static void enter_geexpr(Expression* expr, Visitor* visitor) {
 //    fprintf(stderr, "enter geexpr : >= \n");
 }
 static void leave_geexpr(Expression* expr, Visitor* visitor) {
-//    fprintf(stderr, "leave geexpr\n");
+    gen_byte_code((CodegenVisitor*)visitor, SVM_GE_INT);
 }
 
 static void enter_ltexpr(Expression* expr, Visitor* visitor) {
 //    fprintf(stderr, "enter ltexpr : < \n");
 }
 static void leave_ltexpr(Expression* expr, Visitor* visitor) {
-//    fprintf(stderr, "leave ltexpr\n");
+    gen_byte_code((CodegenVisitor*)visitor, SVM_LT_INT);
 }
 
 static void enter_leexpr(Expression* expr, Visitor* visitor) {
 //    fprintf(stderr, "enter leexpr : <= \n");
 }
 static void leave_leexpr(Expression* expr, Visitor* visitor) {
-//    fprintf(stderr, "leave leexpr\n");
+    gen_byte_code((CodegenVisitor*)visitor, SVM_LE_INT);
 }
 
 static void enter_eqexpr(Expression* expr, Visitor* visitor) {
 //    fprintf(stderr, "enter eqexpr : == \n");
 }
 static void leave_eqexpr(Expression* expr, Visitor* visitor) {
-//    fprintf(stderr, "leave eqexpr\n");
+    gen_byte_code((CodegenVisitor*)visitor, SVM_EQ_INT);
+    ControlContext* ctx = top_ctrl();
+    if (ctx) {
+        ctx->jif_patch_pos = ((CodegenVisitor*)visitor)->pos;
+        gen_byte_code((CodegenVisitor*)visitor, SVM_JUMP_IF_FALSE, 0);
+    }
 }
 
 static void enter_neexpr(Expression* expr, Visitor* visitor) {
 //    fprintf(stderr, "enter neexpr : != \n");
 }
 static void leave_neexpr(Expression* expr, Visitor* visitor) {
-//    fprintf(stderr, "leave neexpr\n");
+    gen_byte_code((CodegenVisitor*)visitor, SVM_NE_INT);
+    ControlContext* ctx = top_ctrl();
+    if (ctx) {
+        ctx->jif_patch_pos = ((CodegenVisitor*)visitor)->pos;
+        gen_byte_code((CodegenVisitor*)visitor, SVM_JUMP_IF_FALSE, 0);
+    }
 }
 
 static void enter_landexpr(Expression* expr, Visitor* visitor) {
@@ -446,27 +499,116 @@ static void leave_blockstmt(Statement* stmt, Visitor* visitor) {
 }
 
 static void enter_ifstmt(Statement* stmt, Visitor* visitor) {
-    /* if statement condition evaluation */
+    push_ctrl(CT_IF);
+    CodegenVisitor* cv = (CodegenVisitor*)visitor;
+    ControlContext* ctx = top_ctrl();
+    
+    if (stmt->u.if_s->condition) {
+        traverse_expr(stmt->u.if_s->condition, (Visitor*)visitor);
+        
+        ctx->jif_patch_pos = cv->pos;
+        gen_byte_code(cv, SVM_JUMP_IF_FALSE, 0);
+    }
+    
+    if (stmt->u.if_s->then_s) {
+        traverse_stmt(stmt->u.if_s->then_s, (Visitor*)visitor);
+    }
+    
+    if (stmt->u.if_s->else_s) {
+        ctx->jmp_patch_pos = cv->pos;
+        gen_byte_code(cv, SVM_JUMP, 0);
+        
+        uint32_t else_start = cv->pos;
+        cv->code[ctx->jif_patch_pos + 1] = (else_start >> 8) & 0xff;
+        cv->code[ctx->jif_patch_pos + 2] = else_start & 0xff;
+        
+        traverse_stmt(stmt->u.if_s->else_s, (Visitor*)visitor);
+        
+        uint32_t end_pos = cv->pos;
+        cv->code[ctx->jmp_patch_pos + 1] = (end_pos >> 8) & 0xff;
+        cv->code[ctx->jmp_patch_pos + 2] = end_pos & 0xff;
+    } else {
+        uint32_t end_pos = cv->pos;
+        cv->code[ctx->jif_patch_pos + 1] = (end_pos >> 8) & 0xff;
+        cv->code[ctx->jif_patch_pos + 2] = end_pos & 0xff;
+    }
+    
+    pop_ctrl();
 }
 
 static void leave_ifstmt(Statement* stmt, Visitor* visitor) {
-    /* if statement end */
+    /* 何もしない */
 }
 
 static void enter_whilestmt(Statement* stmt, Visitor* visitor) {
-    /* while statement start */
+    push_ctrl(CT_WHILE);
+    CodegenVisitor* cv = (CodegenVisitor*)visitor;
+    ControlContext* ctx = top_ctrl();
+
+    ctx->loop_start = cv->pos;
+
+    if (stmt->u.while_s->condition) {
+        traverse_expr(stmt->u.while_s->condition, (Visitor*)visitor);
+        
+        ctx->jif_patch_pos = cv->pos;
+        gen_byte_code(cv, SVM_JUMP_IF_FALSE, 0);
+    }
+
+    if (stmt->u.while_s->body) {
+        traverse_stmt(stmt->u.while_s->body, (Visitor*)visitor);
+    }
+
+    gen_byte_code(cv, SVM_JUMP, ctx->loop_start);
+
+    uint32_t end_pos = cv->pos;
+    cv->code[ctx->jif_patch_pos + 1] = (end_pos >> 8) & 0xff;
+    cv->code[ctx->jif_patch_pos + 2] = end_pos & 0xff;
+
+    pop_ctrl();
 }
 
 static void leave_whilestmt(Statement* stmt, Visitor* visitor) {
-    /* while statement end */
+    /* 何もしない */
 }
 
 static void enter_forstmt(Statement* stmt, Visitor* visitor) {
-    /* for statement start */
+    push_ctrl(CT_FOR);
+    CodegenVisitor* cv = (CodegenVisitor*)visitor;
+    ControlContext* ctx = top_ctrl();
+
+    if (stmt->u.for_s->init_s) {
+        traverse_stmt(stmt->u.for_s->init_s, (Visitor*)visitor);
+    }
+
+    ctx->loop_start = cv->pos;
+
+    if (stmt->u.for_s->condition) {
+        traverse_expr(stmt->u.for_s->condition, (Visitor*)visitor);
+        
+        ctx->jif_patch_pos = cv->pos;
+        gen_byte_code(cv, SVM_JUMP_IF_FALSE, 0);
+    }
+
+    if (stmt->u.for_s->body) {
+        traverse_stmt(stmt->u.for_s->body, (Visitor*)visitor);
+    }
+
+    if (stmt->u.for_s->increment) {
+        traverse_expr(stmt->u.for_s->increment, (Visitor*)visitor);
+        gen_byte_code(cv, SVM_POP);
+    }
+
+    gen_byte_code(cv, SVM_JUMP, ctx->loop_start);
+
+    uint32_t end_pos = cv->pos;
+    cv->code[ctx->jif_patch_pos + 1] = (end_pos >> 8) & 0xff;
+    cv->code[ctx->jif_patch_pos + 2] = end_pos & 0xff;
+
+    pop_ctrl();
 }
 
 static void leave_forstmt(Statement* stmt, Visitor* visitor) {
-    /* for statement end */
+    /* 何もしない */
 }
 
 CodegenVisitor* create_codegen_visitor(CS_Compiler* compiler, CS_Executable *exec) {

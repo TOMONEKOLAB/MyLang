@@ -59,7 +59,10 @@ static CS_Executable* code_generate(CS_Compiler* compiler) {
     exec->global_variable = NULL;
     exec->global_variable_count = 0;
     
+    /* 注意: 型チェック（mean_visitor）は既に CS_compile() で実行済み */
+    /* ここで再度実行すると、グローバル宣言が重複する */
     
+    /* コード生成フェーズ */
     copy_declaration(compiler, exec); // copy variables
     copy_local_declaration(exec);
     CodegenVisitor* cgen_visitor = create_codegen_visitor(compiler, exec);

@@ -528,6 +528,60 @@ static void svm_run(SVM_VirtualMachine* svm) {
                 push_i(svm, (iv1+iv2));
                 break;
             }
+            case SVM_SUB_INT: {
+                int iv1 = pop_i(svm);
+                int iv2 = pop_i(svm);
+                push_i(svm, (iv2-iv1));
+                break;
+            }
+            case SVM_MUL_INT: {
+                int iv1 = pop_i(svm);
+                int iv2 = pop_i(svm);
+                push_i(svm, (iv1*iv2));
+                break;
+            }
+            case SVM_DIV_INT: {
+                int iv1 = pop_i(svm);
+                int iv2 = pop_i(svm);
+                push_i(svm, (iv2/iv1));
+                break;
+            }
+            case SVM_LT_INT: {
+                int iv1 = pop_i(svm);
+                int iv2 = pop_i(svm);
+                push_i(svm, (iv2 < iv1) ? 1 : 0);
+                break;
+            }
+            case SVM_GT_INT: {
+                int iv1 = pop_i(svm);
+                int iv2 = pop_i(svm);
+                push_i(svm, (iv2 > iv1) ? 1 : 0);
+                break;
+            }
+            case SVM_EQ_INT: {
+                int iv1 = pop_i(svm);
+                int iv2 = pop_i(svm);
+                push_i(svm, (iv2 == iv1) ? 1 : 0);
+                break;
+            }
+            case SVM_NE_INT: {
+                int iv1 = pop_i(svm);
+                int iv2 = pop_i(svm);
+                push_i(svm, (iv2 != iv1) ? 1 : 0);
+                break;
+            }
+            case SVM_LE_INT: {
+                int iv1 = pop_i(svm);
+                int iv2 = pop_i(svm);
+                push_i(svm, (iv2 <= iv1) ? 1 : 0);
+                break;
+            }
+            case SVM_GE_INT: {
+                int iv1 = pop_i(svm);
+                int iv2 = pop_i(svm);
+                push_i(svm, (iv2 >= iv1) ? 1 : 0);
+                break;
+            }
             case SVM_PUSH_FUNCTION: {
                 uint16_t idx = fetch2(svm);
                 push_i(svm, idx);
@@ -568,6 +622,19 @@ static void svm_run(SVM_VirtualMachine* svm) {
                         fprintf(stderr, "no such function type in invoke\n");
                         exit(1);
                 }
+                break;
+            }
+            case SVM_JUMP_IF_FALSE: {
+                uint16_t idx = fetch2(svm);
+                int cond = pop_i(svm);
+                if (!cond) {
+                    svm->pc = idx;
+                }
+                break;
+            }
+            case SVM_JUMP: {
+                uint16_t idx = fetch2(svm);
+                svm->pc = idx;
                 break;
             }
             case SVM_POP: {

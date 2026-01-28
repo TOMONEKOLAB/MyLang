@@ -381,10 +381,11 @@ Statement* cs_create_if_statement(Expression* expr, Statement* stmt_then, Statem
 }
 
 /**
- * @brief 宣言文のリストを作成
+ * @brief WHILE文を作成
  *
- * @param decl 宣言文
- * @return 作成されたリスト
+ * @param expr 条件式
+ * @param stmt_body ループ本体
+ * @return 作成されたWHILE文
  */
 Statement* cs_create_while_statement(Expression* expr, Statement* stmt_body) {
     Statement* stmt = (Statement*)cs_malloc(sizeof(Statement));
@@ -395,6 +396,15 @@ Statement* cs_create_while_statement(Expression* expr, Statement* stmt_body) {
     return stmt;
 }
 
+/**
+ * @brief FOR文を作成
+ *
+ * @param init_stmt 初期化文
+ * @param condition 条件式
+ * @param increment 増分式
+ * @param body_stmt ループ本体
+ * @return 作成されたFOR文
+ */
 Statement* cs_create_for_statement(Statement* init_stmt, Expression* condition, Expression* increment, Statement* body_stmt) {
     Statement* stmt = (Statement*)cs_malloc(sizeof(Statement));
     stmt->type = FOR_STATEMENT;
